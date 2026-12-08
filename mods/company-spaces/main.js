@@ -48,6 +48,21 @@ const FALLBACK = 60000;
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
 const MONO = "JetBrains Mono";
+
+// The same label the top tab bar gives a tab: a name you gave, else its agent's live
+// title (what it is doing), else its program.
+const cleanTitle = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
+
+function tabLabel(tab, lead) {
+  const prog = lead?.program?.name;
+  const base = tab.named ? tab.name : prog ?? "Terminal";
+  if (!lead?.program?.agent) return base;
+  const live = cleanTitle(lead.title);
+  // cleanTitle() would strip a path's leading ~ or /: test the title with only its status glyph gone.
+  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
+  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
+  return (tab.name === prog || !tab.named) && telling ? live : base;
+}
 // A strong space color toned toward the layout's pale lavender, so frames and bars sit in the same soft palette.
 const soften = (c, k = 0.3) => {
   if (!/^#[0-9a-f]{6}$/i.test(c)) return c;
@@ -730,12 +745,15 @@ export default class Spaces extends View {
     cx.notify();
   }
 
-  // One session: its number on the line, its name, its program and what it is doing.
+  // One session: the same label the tab bar shows, beside its number, its program and state.
   tabRow(w, tab, on, t, line) {
-    const lead = panes().find((p) => p.tab === tab.id && p.terminal);
+    const ps = this.ps ?? panes();
+    const mine = ps.filter((p) => p.tab === tab.id && p.terminal);
+    const lead = mine.find((p) => p.program?.agent) ?? mine.find((p) => p.focused) ?? mine[0];
     const blocked = tab.status === "blocked", working = tab.status === "working", done = tab.status === "done";
     const dot = blocked ? t.blocked : working ? t.working : done ? t.done : null;
-    const label = tab.named ? tab.name : "";
+    const name = tabLabel(tab, lead);
+    const prog = lead?.program?.name;
     return h_flex()
       .id(`session-${w.id}-${tab.id}`)
       .relative()
@@ -749,13 +767,12 @@ export default class Spaces extends View {
       .cursor_pointer()
       .when(on, (el) => el.bg(t.selected).child(div().absolute().left(0).top(5).bottom(5).w(2).bg(line)))
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
-      .tooltip(`${tab.name}${lead?.program?.name ? ` · ${lead.program.name}` : ""}${tab.zoomed ? " · zoomed" : ""}`)
+      .tooltip(`${name}${prog ? ` · ${prog}` : ""}${tab.zoomed ? " · zoomed" : ""}`)
       .on_click(() => { if (!w.active) run("space.select", { id: w.id }); run("tab.select", { id: tab.id }); })
       .child(div().flex_none().w(12).text_size(10).font_family(MONO).text_color(on ? t.foreground : t.dim).child(String(tab.index)))
       .when(Boolean(dot), (el) => el.child(div().flex_none().size(6).bg(dot).when(blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }))))
-      .when(Boolean(label), (el) => el.child(div().min_w(0).truncate().text_size(11.5).text_color(on ? t.foreground : t.muted).child(label)))
-      .child(div().flex_1())
-      .when(Boolean(lead?.program?.name), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).font_family(MONO).text_color(t.dim).child(lead.program.name)))
+      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(on ? t.foreground : t.muted).child(name))
+      .when(Boolean(prog) && prog.toLowerCase() !== name.toLowerCase(), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).font_family(MONO).text_color(t.dim).child(prog)))
       .when(tab.panes > 1, (el) => el.child(div().flex_none().text_size(10).font_family(MONO).text_color(t.dim).child(`${tab.panes}`)));
   }
 
@@ -779,6 +796,7 @@ export default class Spaces extends View {
     const collapsed = narrow();
     const palette = ["ansi6", "ansi3", "ansi4", "ansi5", "ansi2", "ansi1"];
     const sp = spaces();
+    this.ps = panes();
     this.crew = new Map();
     for (const a of agents()) { if (!this.crew.has(a.space)) this.crew.set(a.space, []); this.crew.get(a.space).push(a); }
     // The block is as tall as its floors, so the office below gets the rest (it scrolls past five floors).
