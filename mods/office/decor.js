@@ -1,6 +1,6 @@
 // The room's fixtures: wall pieces, the door, weather in the windows, seasonal touches.
 // Each function returns elements positioned in the scene's px.
-import { div } from "gpui-kit";
+import { div, image } from "gpui-kit";
 import { run } from "herdr";
 import * as A from "./art.js";
 
@@ -120,13 +120,13 @@ function face(who, w, s) {
   return A.still(name, (w - A.w(name, s)) / 2, 2 * s + A.h(name, s), s);
 }
 
-// A gold-framed portrait of the busiest agent.
+// A gold-framed portrait of the busiest agent: the office's own art, with a plate that names them.
 export function portrait(x, y, h, who) {
   const inner = Math.min(h - 30, 56);
   return div().absolute().left(x - 6).top(y).w(96).flex().flex_col().items_center().gap(2)
     .child(div().relative().w(72).h(inner + 8).rounded(6).bg("#f3cd6a").border_2().border_color("#cf9f3c")
       .child(div().absolute().left(4).top(4).w(60).h(inner - 4).rounded(3).overflow_hidden().bg("#bfe6f7")
-        .child(who ? face(who.who, 60, 2) : div().size_full().flex().items_center().justify_center().text_size(18).text_color("#ffffff").child("?")))
+        .child(image("mods/office/assets/portrait-hijab.png").absolute().left(0).top(0).w(60).h(inner - 4)))
       .child(A.still("t-star", 72 - A.w("t-star") + 5, A.h("t-star") - 6)))
     .child(div().w(96).py(1).rounded(4).bg("#f6d98a").border_1().border_color("#d9b45a").flex().flex_col().items_center().text_color("#6b4a1e")
       .child(div().text_size(7).font_bold().child("EMPLOYEE OF THE MONTH"))
