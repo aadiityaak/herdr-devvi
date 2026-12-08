@@ -799,8 +799,10 @@ export default class Spaces extends View {
     this.ps = panes();
     this.crew = new Map();
     for (const a of agents()) { if (!this.crew.has(a.space)) this.crew.set(a.space, []); this.crew.get(a.space).push(a); }
-    // The block is as tall as its floors, so the office below gets the rest (it scrolls past five floors).
-    if (!collapsed) {
+    // A layout that gives this block a fixed height (px) gets it sized to its floors;
+    // a layout that makes it fill (weight) owns the height, so the list runs to the bottom.
+    const sized = find(layout(), "spaces")?.size;
+    if (!collapsed && sized?.weight == null) {
       const lines = new Set([null, ...sp.map((x) => x.machine ?? null), ...this.machines.map((m) => m.name), ...Object.keys(this.reconnecting)]);
       const open = sp.filter((x) => !this.folded.has(x.machine ?? null));
       const heads = [...lines].reduce((sum, m) => sum + (this.folded.has(m) ? 32 : 60), 0);
