@@ -26,6 +26,7 @@ const COUCH_SEATS = 2;
 const MIN_DESKS = 3;
 const FRONT_ROW = 6;
 const DAY = 86400000;
+const PORTRAIT_SLIDE_MS = 5000;
 const CHAT = ["…", "☕", "lgtm", "standup?", "🍩", "ship it", "nice", "brb", "tabs > spaces", "🎉", "coffee?", "hmm"];
 const PIZZA_CHAT = ["🍕", "nom", "pizza!", "🍕", "best day", "nom nom"];
 const CODE = ["#7fd1b9", "#f2b866", "#9aa8ff", "#e88fb0"];
@@ -113,6 +114,13 @@ export default class Office extends View {
     this.now = new Date();
     this.incident = loadNumber("office.incident") ?? Date.now();
     saveNumber("office.incident", this.incident);
+    // The Employee of the Month frame slides through its pictures; the timer only runs
+    // while the strip is drawn, and re-registers with the mod on reload.
+    this.slide = 0;
+    cx.timer.every(PORTRAIT_SLIDE_MS, (cx) => {
+      this.slide = (this.slide + 1) % D.portraitSlides.length;
+      cx.notify();
+    });
     cx.timer.every(30000, (cx) => { this.now = new Date(); cx.notify(); });
     cx.timer.every(9000, (cx) => { if (this.wanderCat()) cx.notify(); });
     if (WEATHER) {
@@ -396,7 +404,7 @@ export default class Office extends View {
     const specials = [
       (x) => D.incidentSign(x + 12, 16, winH, Math.floor((now - this.incident) / DAY), blockedNow),
       (x) => D.portrait(x + 18, 10, winH + 6, star && (turns.get(star.address) ?? 0) > 0
-        ? { who: this.who[star.address], name: star.space_name } : null),
+        ? { who: this.who[star.address], name: star.space_name } : null, this.slide),
       ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;

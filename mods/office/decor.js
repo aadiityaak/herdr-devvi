@@ -127,16 +127,20 @@ function face(who, w, s) {
   return A.still(name, (w - A.w(name, s)) / 2, 2 * s + A.h(name, s), s);
 }
 
+// The Employee of the Month frame cycles through these, one every PORTRAIT_SLIDE_MS.
+export const portraitSlides = ["mods/office/assets/eotm-1.png", "mods/office/assets/eotm-2.png"];
+
 // A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
-export function portrait(x, y, h, who) {
+export function portrait(x, y, h, who, slide = 0) {
   const winW = 60;
   const winH = Math.max(40, Math.min(80, h - 8));
+  const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
   return div().absolute().left(x - 6).top(y).w(96)
     .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#f3cd6a")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
-        .child(image("mods/office/assets/portrait-hijab.png").absolute().left(0).top(0).w(winW).h(winH)))
+        .child(image(art).absolute().left(0).top(0).w(winW).h(winH)))
       .child(A.still("t-star", winW + 8 - A.w("t-star") + 5, A.h("t-star") - 6)));
 }
 
