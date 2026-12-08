@@ -769,7 +769,6 @@ export default class Spaces extends View {
       .when(!on, (el) => el.hover((s) => s.bg(t.hover)))
       .tooltip(`${name}${prog ? ` · ${prog}` : ""}${tab.zoomed ? " · zoomed" : ""}`)
       .on_click(() => { if (!w.active) run("space.select", { id: w.id }); run("tab.select", { id: tab.id }); })
-      .child(div().flex_none().w(12).text_size(10).font_family(MONO).text_color(on ? t.foreground : t.dim).child(String(tab.index)))
       .when(Boolean(dot), (el) => el.child(div().flex_none().size(6).bg(dot).when(blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }))))
       .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(on ? t.foreground : t.muted).child(name))
       .when(Boolean(prog) && prog.toLowerCase() !== name.toLowerCase(), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).font_family(MONO).text_color(t.dim).child(prog)))
