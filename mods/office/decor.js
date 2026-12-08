@@ -73,8 +73,10 @@ export function picture(x, y, [name, caption, style]) {
   const w = A.w(name), h = A.h(name);
   const framed = style === "frame";
   const pad = framed ? 3 : 0;
-  return div().absolute().left(x - pad).top(y - pad).w(w + pad * 2).flex().flex_col().items_center()
-    .child(div().relative().w(w + pad * 2).h(h + pad * 2)
+  const bd = framed ? 2 : 0;
+  const W = w + 2 * (pad + bd), H = h + 2 * (pad + bd);
+  return div().absolute().left(x - pad - bd).top(y - pad - bd).w(W).flex().flex_col().items_center()
+    .child(div().relative().w(W).h(H)
       .when(framed, (el) => el.rounded(3).bg("#cfe6f7").border_2().border_color("#aecbe4").overflow_hidden())
       .child(A.still(name, pad, pad + h)))
     .when(Boolean(caption), (el) => el.child(div().mt(3).px(4).py(1).rounded(3).bg("#f6d98a").border_1().border_color("#d9b45a")
