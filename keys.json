@@ -76,5 +76,8 @@
     "ctrl-insert": "terminal.copy",
     "shift-insert": "terminal.paste",
     "ctrl-shift-m": "mod.open:company-music"
+  },
+  "layout:office-hq": {
+    "ctrl-shift-i": "layout.toggle:office"
   }
 }

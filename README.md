@@ -42,7 +42,7 @@ Steps:
    (On PowerShell: `Get-ChildItem mods -Directory | ForEach-Object { herdr-app check $_.FullName }`.)
    At minimum this must pass for the mods `office-hq` and the keys actually
    use: `mods/office`, `mods/company-brand`, `mods/company-spaces`,
-   `mods/tabs`, `mods/pane`, `mods/files`, `mods/changes`,
+   `mods/tabs`, `mods/company-pane`, `mods/files`, `mods/changes`,
    `mods/workspace-status` (layout), plus `mods/company-switcher`,
    `mods/company-music` (key-bound) and `mods/better-sidebar`,
    `mods/win98` (installed, used by the other layouts/themes).
@@ -59,15 +59,22 @@ Steps:
 - Left sidebar, 364 px: `company-brand` header/footer, `company-spaces`
   ("Floors") spaces list. There is no agents list; the office strip shows the
   agents instead.
-- Right column, top to bottom: 42 px tab bar (`tabs`), 250 px office strip
+- Right column, top to bottom: 42 px tab bar (`company-tabs`), 250 px office strip
   (`mods/office`, resizable 170–520) inset 8 px on each side so its edges
   line up with the pane/panel cards below, the active tab's terminals with
-  a 30 px pane header (`pane`), and a 28 px status bar
+  a 40 px `company-pane` header (the pixel-hq card: species avatar, name,
+  role chip, address, cwd, status), and a 28 px status bar
   (`workspace-status`). The office sits in a padded one-child `column`
   around a `stack` whose `corners` (`radii: [10,10,10,10]`,
   `outside: "canvas"`) cut the mod's content; a block's own `radius` only
   paints its background, so it cannot round a full-bleed mod like this one.
 - Files/Changes panel (`files`, `changes`) exists but is hidden by default.
+- Tab bar: `office-hq` uses `company-tabs` (the pixel-hq one), so the tab
+  strip, the `+` button, the Agents toggle, and the window buttons all draw in
+  pixel style: notched bevel boxes, the program icon at 14 px, a pixel spinner
+  while an agent works, and pixel `×`/`−`/`□`. The program icons still come
+  from Herdr's table (`icons/*.svg`); `company-tabs` only pixel-draws the
+  chrome around them.
 - Theme: `office-hq.json` pins `"theme": "pixel-hq"`
   (`themes/pixel-hq.json`, Catppuccin-Mocha-like) with `appearance: "dark"`.
   The theme picker overrides a layout's theme: if colours differ, clear the

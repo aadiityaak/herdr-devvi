@@ -240,6 +240,20 @@ export default class Tabs extends View {
         })
         .child(text.toUpperCase());
     };
+    const office = find(root, "office");
+    // Only layouts with an office strip (office-hq) get the toggle; pixel-hq has none.
+    const officeButton = (() => {
+      if (!office) return null;
+      const on = !office.hidden;
+      return h_flex().id("office-toggle").relative().h(28).pl(9).pr(11).pt(4).pb(6).gap(6).flex_none().items_center()
+        .children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])])
+        .font_family(MONO).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
+        .on_mouse_down("left", stop)
+        .tooltip("Show or hide the agents office (ctrl-shift-i)")
+        .on_click(() => run("layout.toggle", { id: "office" }))
+        .child(svg("mods/company-spaces/monitor.svg").size(13).flex_none())
+        .child("AGENTS");
+    })();
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.surface)
       .on_window_mouse_move((e, cx) => this.dragMove(e, cx))
       .on_window_mouse_up("left", (_e, cx) => this.dragEnd(cx))
@@ -252,6 +266,7 @@ export default class Tabs extends View {
         .when(Boolean(d?.moved && shown[d.i]?.id === d.id), el => el.child(div().absolute().top(0).bottom(0)
           .left((d.ids.slice(0, d.i).reduce((a, id) => a + (this.widths[id] ?? 0) + 3 * z, 0) + d.dx) / z)
           .flex().items_center().child(item(shown[d.i], d.i)))))
+      .when(Boolean(officeButton), el => el.child(officeButton))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Files")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes")))

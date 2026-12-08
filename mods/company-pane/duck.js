@@ -44,7 +44,7 @@ const AGENTS = [
   { match: (k) => k.includes("codex"), species: "bot", role: "Code Reviewer" },
   { match: (k) => k.includes("opencode"), species: "penguin", role: "Platform Engineer" },
   { match: (k) => k.includes("antigravity") || k === "agy", species: "arch", role: "Systems Architect" },
-  { match: (k) => k === "omp" || k.includes("oh my pi"), species: "pi", role: "Pi Engineer" },
+  { match: (k) => k === "omp" || /oh[- ]my[- ]pi/.test(k), species: "pi", role: "Pi Engineer" },
 ];
 export function agentOf(key) {
   const k = String(key ?? "").toLowerCase();

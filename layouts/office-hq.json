@@ -73,7 +73,7 @@
           "id": "tabs",
           "type": "block",
           "content": {
-            "mod": "tabs"
+            "mod": "company-tabs"
           },
           "size": {
             "px": 42
@@ -125,10 +125,10 @@
                 "pane": {
                   "header": {
                     "content": {
-                      "mod": "pane"
+                      "mod": "company-pane"
                     },
                     "reveal": "always",
-                    "height": 30,
+                    "height": 40,
                     "position": "top"
                   },
                   "background": "background",
