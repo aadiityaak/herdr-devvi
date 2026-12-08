@@ -74,9 +74,13 @@ Steps:
   manual pick in Settings → Theme, or run
   `herdr-app do app.theme '{"name":"pixel-hq"}'`.
 - Key bindings live in `keys.json`; the ones that matter for this setup:
-  `ctrl-shift-i` toggles the office strip (`layout:office` → block id
+  `ctrl-shift-i` toggles the office strip (`layout:office` → node id
   `office`), `alt-1..9` spaces, `ctrl-1..9` tabs, `ctrl-shift-l` layout
   switcher, `ctrl-p` company switcher, `ctrl-shift-m` company music.
+- The tab bar also carries an **Agents** button (added in `mods/tabs`) that
+  runs the same toggle, so the strip can be hidden or shown without the
+  keyboard. It is highlighted while the strip is shown; its state refreshes
+  on hover, on click, and on any tab-bar re-render.
 
 ### Office mod: what is custom here
 
