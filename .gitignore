@@ -1,0 +1,24 @@
+# Herdr regenerates these on every start
+AGENTS.md
+frame/
+icons/
+gpui-kit.d.ts
+herdr.d.ts
+**/gpui-kit.d.ts
+**/jsconfig.json
+update-notes.json
+update-notes-cache.md
+update-notes-media/
+
+# Per-window / per-session state
+shared.json
+seen.json
+view.json
+window.json
+windows.json
+installed.json
+data/
+telemetry/
+herdr-app.sock
+*.error
+layouts/.state/
