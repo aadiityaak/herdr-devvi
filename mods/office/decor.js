@@ -126,11 +126,11 @@ export function portrait(x, y, h, who) {
   const winW = 60;
   const winH = Math.max(40, Math.min(80, h - 8));
   return div().absolute().left(x - 6).top(y).w(96)
-    .child(div().relative().w(winW + 8).h(winH + 8).rounded(6).bg("#f3cd6a").border_2().border_color("#cf9f3c")
+    .child(div().relative().w(winW + 4).h(winH + 4).rounded(4).bg("#f3cd6a")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
-      .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
+      .child(div().absolute().left(2).top(2).w(winW).h(winH).rounded(2).overflow_hidden().bg("#bfe6f7")
         .child(image("mods/office/assets/portrait-hijab.png").absolute().left(0).top(0).w(winW).h(winH)))
-      .child(A.still("t-star", winW + 8 - A.w("t-star") + 5, A.h("t-star") - 6)));
+      .child(A.still("t-star", winW + 4 - A.w("t-star") + 5, A.h("t-star") - 6)));
 }
 
 // A call on the wall with everyone working from another machine: each tile shows how
