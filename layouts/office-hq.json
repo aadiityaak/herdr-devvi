@@ -82,15 +82,26 @@
         },
         {
           "id": "office",
-          "type": "block",
-          "content": {
-            "mod": "office"
-          },
+          "type": "stack",
+          "children": [
+            {
+              "id": "office-pane",
+              "type": "block",
+              "content": {
+                "mod": "office"
+              }
+            }
+          ],
+          "active": "office-pane",
           "size": {
             "px": 250
           },
           "min": 170,
-          "max": 520
+          "max": 520,
+          "corners": {
+            "radii": [10, 10, 10, 10],
+            "outside": "canvas"
+          }
         },
         {
           "id": "work-body",
