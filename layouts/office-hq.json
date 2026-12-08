@@ -82,26 +82,36 @@
         },
         {
           "id": "office",
-          "type": "stack",
+          "type": "column",
           "children": [
             {
-              "id": "office-pane",
-              "type": "block",
-              "content": {
-                "mod": "office"
+              "id": "office-strip",
+              "type": "stack",
+              "children": [
+                {
+                  "id": "office-pane",
+                  "type": "block",
+                  "content": {
+                    "mod": "office"
+                  }
+                }
+              ],
+              "active": "office-pane",
+              "size": {
+                "weight": 1
+              },
+              "corners": {
+                "radii": [10, 10, 10, 10],
+                "outside": "canvas"
               }
             }
           ],
-          "active": "office-pane",
           "size": {
             "px": 250
           },
           "min": 170,
           "max": 520,
-          "corners": {
-            "radii": [10, 10, 10, 10],
-            "outside": "canvas"
-          }
+          "padding": [0, 8]
         },
         {
           "id": "work-body",

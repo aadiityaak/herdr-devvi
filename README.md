@@ -60,12 +60,13 @@ Steps:
   ("Floors") spaces list. There is no agents list; the office strip shows the
   agents instead.
 - Right column, top to bottom: 42 px tab bar (`tabs`), 250 px office strip
-  (`mods/office`, resizable 170–520) with 10 px rounded corners, the active
-  tab's terminals with a 30 px pane header (`pane`), and a 28 px status bar
-  (`workspace-status`). The office sits in a one-child `stack` whose
-  `corners` (`radii: [10,10,10,10]`, `outside: "canvas"`) cut the mod's
-  content; a block's own `radius` only paints its background, so it cannot
-  round a full-bleed mod like this one.
+  (`mods/office`, resizable 170–520) inset 8 px on each side so its edges
+  line up with the pane/panel cards below, the active tab's terminals with
+  a 30 px pane header (`pane`), and a 28 px status bar
+  (`workspace-status`). The office sits in a padded one-child `column`
+  around a `stack` whose `corners` (`radii: [10,10,10,10]`,
+  `outside: "canvas"`) cut the mod's content; a block's own `radius` only
+  paints its background, so it cannot round a full-bleed mod like this one.
 - Files/Changes panel (`files`, `changes`) exists but is hidden by default.
 - Theme: `office-hq.json` pins `"theme": "pixel-hq"`
   (`themes/pixel-hq.json`, Catppuccin-Mocha-like) with `appearance: "dark"`.
