@@ -68,10 +68,15 @@ function weatherIn(kind, w, h) {
 }
 
 // A framed picture, with a brass plate under it when it has something to say.
-export function picture(x, y, [name, caption]) {
+// `style` "frame" wraps the art in a soft pastel-blue frame and border.
+export function picture(x, y, [name, caption, style]) {
   const w = A.w(name), h = A.h(name);
-  return div().absolute().left(x).top(y).w(w).flex().flex_col().items_center()
-    .child(div().relative().w(w).h(h).child(A.still(name, 0, h)))
+  const framed = style === "frame";
+  const pad = framed ? 3 : 0;
+  return div().absolute().left(x - pad).top(y - pad).w(w + pad * 2).flex().flex_col().items_center()
+    .child(div().relative().w(w + pad * 2).h(h + pad * 2)
+      .when(framed, (el) => el.rounded(3).bg("#cfe6f7").border_2().border_color("#aecbe4").overflow_hidden())
+      .child(A.still(name, pad, pad + h)))
     .when(Boolean(caption), (el) => el.child(div().mt(3).px(4).py(1).rounded(3).bg("#f6d98a").border_1().border_color("#d9b45a")
       .flex().flex_col().items_center().text_size(7).font_bold().text_color("#6b4a1e").whitespace_nowrap()
       .children(caption.split("\n").map((l) => div().child(l)))));
