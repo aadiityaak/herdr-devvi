@@ -1,7 +1,7 @@
 # Herdr regenerates these on every start
 AGENTS.md
 frame/
-icons/
+/icons/
 gpui-kit.d.ts
 herdr.d.ts
 **/gpui-kit.d.ts
