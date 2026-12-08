@@ -120,17 +120,17 @@ function face(who, w, s) {
   return A.still(name, (w - A.w(name, s)) / 2, 2 * s + A.h(name, s), s);
 }
 
-// A gold-framed portrait of the busiest agent: the office's own art, with a plate that names them.
+// A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
+// is a tooltip (no caption line, so the picture gets the height).
 export function portrait(x, y, h, who) {
-  const inner = Math.min(h - 30, 56);
-  return div().absolute().left(x - 6).top(y).w(96).flex().flex_col().items_center().gap(2)
-    .child(div().relative().w(72).h(inner + 8).rounded(6).bg("#f3cd6a").border_2().border_color("#cf9f3c")
-      .child(div().absolute().left(4).top(4).w(60).h(inner - 4).rounded(3).overflow_hidden().bg("#bfe6f7")
-        .child(image("mods/office/assets/portrait-hijab.png").absolute().left(0).top(0).w(60).h(inner - 4)))
-      .child(A.still("t-star", 72 - A.w("t-star") + 5, A.h("t-star") - 6)))
-    .child(div().w(96).py(1).rounded(4).bg("#f6d98a").border_1().border_color("#d9b45a").flex().flex_col().items_center().text_color("#6b4a1e")
-      .child(div().text_size(7).font_bold().child("EMPLOYEE OF THE MONTH"))
-      .child(div().max_w(90).truncate().text_size(8).child(who?.name ?? "vacant")));
+  const winW = 60;
+  const winH = Math.max(40, Math.min(80, h - 8));
+  return div().absolute().left(x - 6).top(y).w(96)
+    .child(div().relative().w(winW + 12).h(winH + 8).rounded(6).bg("#f3cd6a").border_2().border_color("#cf9f3c")
+      .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
+      .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
+        .child(image("mods/office/assets/portrait-hijab.png").absolute().left(0).top(0).w(winW).h(winH)))
+      .child(A.still("t-star", winW + 12 - A.w("t-star") + 5, A.h("t-star") - 6)));
 }
 
 // A call on the wall with everyone working from another machine: each tile shows how
