@@ -2,10 +2,115 @@
 
 My [Herdr](https://herdr.dev) app home, versioned: layouts, mods, keys, themes.
 
-- `layouts/` — `office-hq` (office strip above the terminals, pixel-hq sidebar), plus the layouts it grew from (`pixel-hq`, and Herdr's `main`/`terminals`/`win98` as they were when this was first pushed).
-- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, …).
+- `layouts/` — `office-hq` (office strip above the terminals, pixel-hq sidebar), plus the layouts it grew from (`office`, `pixel-hq`, and Herdr's `main`/`terminals`/`win98` as they were when this was first pushed).
+- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, `win98`, ...) next to Herdr's shipped mods as they were when this was pushed.
 - `keys.json`, `settings.json`, `themes/`.
 
-Generated files (`AGENTS.md`, `*.d.ts`, `frame/`, `icons/`, `update-notes*`) and session state (`shared.json`, `view.json`, `layouts/.state/`, …) are ignored; Herdr rewrites them.
+Generated files (`AGENTS.md`, `*.d.ts`, `frame/`, `icons/`, `update-notes*`) and session state (`shared.json`, `view.json`, `layouts/.state/`, ...) are ignored; Herdr rewrites them.
 
-Restore: copy the tracked files into `~/.config/herdr-app/`, then restart Herdr.
+## Restore (for a person or an AI agent)
+
+The target is Herdr's home folder — `~/.config/herdr-app/` on macOS/Linux,
+`%USERPROFILE%\.config\herdr-app\` on Windows (`HERDR_APP_HOME` overrides it).
+Reproducing this setup exactly means copying every tracked file below and
+switching to the `office-hq` layout; nothing else is needed.
+
+Prerequisites:
+
+- Herdr installed, `herdr-app` on `PATH`; terminals need `hc` (herdr-core).
+- The app may stay open while you copy — it reloads files within a second —
+  but restart it once at the end so generated files are rebuilt cleanly.
+
+Steps:
+
+1. Clone the repo somewhere temporary:
+   `git clone https://github.com/aadiityaak/herdr-config.git`
+2. Copy the tracked payload into the Herdr home (create folders as needed):
+   - `layouts/` (all files, including the `.svg` previews)
+   - `mods/` (all folders and files)
+   - `themes/`
+   - `keys.json`, `settings.json`
+   Overwrite existing files. If the target already has its own config, read
+   "Merging into an existing setup" below first.
+3. Do **not** copy generated or session files (`AGENTS.md`, `**/gpui-kit.d.ts`,
+   `**/jsconfig.json`, `frame/`, `icons/`, `update-notes*`, `shared.json`,
+   `seen.json`, `view.json`, `window*.json`, `installed.json`, `data/`,
+   `telemetry/`, `layouts/.state/`, `*.error`). They are listed in
+   `.gitignore`; Herdr recreates them on start.
+4. Check every copied mod. Expect `check passed` for each:
+   `for d in mods/*/; do herdr-app check "$d"; done`
+   (On PowerShell: `Get-ChildItem mods -Directory | ForEach-Object { herdr-app check $_.FullName }`.)
+   At minimum this must pass for the mods `office-hq` and the keys actually
+   use: `mods/office`, `mods/company-brand`, `mods/company-spaces`,
+   `mods/tabs`, `mods/pane`, `mods/files`, `mods/changes`,
+   `mods/workspace-status` (layout), plus `mods/company-switcher`,
+   `mods/company-music` (key-bound) and `mods/better-sidebar`,
+   `mods/win98` (installed, used by the other layouts/themes).
+5. Select the layout:
+   `herdr-app do layout.switch '{"name":"office-hq"}'`
+6. Verify and look at it:
+   - `herdr-app status` → `"layout": "office-hq"`, `"errors": []`.
+   - `herdr-app shot shot.png` → a window with the dark sidebar, tab bar,
+     office strip, terminals and status bar.
+7. Restart Herdr once.
+
+### What the restored window shows
+
+- Left sidebar, 364 px: `company-brand` header/footer, `company-spaces`
+  ("Floors") spaces list. There is no agents list; the office strip shows the
+  agents instead.
+- Right column, top to bottom: 42 px tab bar (`tabs`), 250 px office strip
+  (`mods/office`, resizable 170–520), the active tab's terminals with a
+  30 px pane header (`pane`), and a 28 px status bar (`workspace-status`).
+- Files/Changes panel (`files`, `changes`) exists but is hidden by default.
+- Theme: `office-hq.json` pins `"theme": "pixel-hq"`
+  (`themes/pixel-hq.json`, Catppuccin-Mocha-like) with `appearance: "dark"`.
+  The theme picker overrides a layout's theme: if colours differ, clear the
+  manual pick in Settings → Theme, or run
+  `herdr-app do app.theme '{"name":"pixel-hq"}'`.
+- Key bindings live in `keys.json`; the ones that matter for this setup:
+  `ctrl-shift-i` toggles the office strip (`layout:office` → block id
+  `office`), `alt-1..9` spaces, `ctrl-1..9` tabs, `ctrl-shift-l` layout
+  switcher, `ctrl-p` company switcher, `ctrl-shift-m` company music.
+
+### Office mod: what is custom here
+
+`mods/office` is the [herdr-office](https://github.com/DustyPolk/herdr-office)
+mod with local edits checked in. Copying the folder as-is reproduces them:
+
+- `assets/portrait-hijab.png` (240×320) is the Employee of the Month
+  portrait; `decor.js` → `portrait()` draws its gold frame at 4 px with
+  rounded 3 px corners.
+- `assets/pic-boat.png` (112×92) replaces the shipped "SHIP IT" art; the
+  first wall picture is `["pic-boat", "devvi", "frame"]` in `main.js`, and
+  `decor.js` → `picture()` gives it the soft pastel-blue mat (`#cfe6f7`)
+  and border (`#aecbe4`).
+- `WEATHER = false` (top of `main.js`): no network. The mod runs no programs
+  (`exec`/`hc`); it only calls `pane.focus` and `terminal.peek`. Its assets
+  live in its own folder.
+
+### Merging into an existing setup
+
+- `keys.json` is plain JSON with top-level sections (`global`, `layout:office`,
+  `terminal`). If the target already has bindings worth keeping, merge by
+  section instead of replacing the whole file; within a section a key maps to
+  one action.
+- `settings.json` holds look only (zoom, fonts, appearance). Merging its keys
+  is safe; replacing it is what "exact" means.
+- Same-named layouts and mods are overwritten. `office-hq` is a clone of the
+  shipped `office` layout (`cloned_from: {name: "office", version: "0.1.20"}`),
+  so keeping both is expected.
+- Copying Herdr's shipped mods from this repo pins them to the versions this
+  setup was built against. That is intentional for an exact reproduction; a
+  newer Herdr may otherwise ship newer versions. If a check fails because the
+  app is much newer, copy only the personal mods and let Herdr keep its own
+  built-ins.
+
+### Verification checklist for an agent
+
+- [ ] Every tracked file copied; no generated/session file copied.
+- [ ] `herdr-app check` passes for every mod (no errors, only harmless
+      reload warnings).
+- [ ] `herdr-app status` reports `"layout": "office-hq"` and `"errors": []`.
+- [ ] `herdr-app shot` shows the sidebar, tab bar, office strip, terminals,
+      status bar, and the "devvi" picture with its pastel frame.

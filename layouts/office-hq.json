@@ -177,6 +177,7 @@
     }
   ],
   "background": "canvas",
+  "theme": "pixel-hq",
   "terminal_padding": [
     14,
     12
