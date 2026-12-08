@@ -84,10 +84,10 @@ Steps:
   `ctrl-shift-i` toggles the office strip (`layout:office` → node id
   `office`), `alt-1..9` spaces, `ctrl-1..9` tabs, `ctrl-shift-l` layout
   switcher, `ctrl-p` company switcher, `ctrl-shift-m` company music.
-- The tab bar also carries an **Agents** button (added in `mods/tabs`) that
-  runs the same toggle, so the strip can be hidden or shown without the
-  keyboard. It is highlighted while the strip is shown; its state refreshes
-  on hover, on click, and on any tab-bar re-render.
+- `mods/tabs` is left exactly as Herdr shipped it (its installed.json hash
+  still matches), because editing a shipped file makes the app quarantine it
+  as `tabs-edited` on the next start. The office toggle lives in the
+  `company-tabs` clone instead.
 
 ### Office mod: what is custom here
 
@@ -130,3 +130,22 @@ mod with local edits checked in. Copying the folder as-is reproduces them:
 - [ ] `herdr-app status` reports `"layout": "office-hq"` and `"errors": []`.
 - [ ] `herdr-app shot` shows the sidebar, tab bar, office strip, terminals,
       status bar, and the "devvi" picture with its pastel frame.
+
+### What a clone does not reproduce
+
+These are session state Herdr owns, ignored here on purpose; a fresh machine
+gets defaults that look almost identical:
+
+- Pane/sidebar widths the person dragged (`layouts/.state/<layout>.json`):
+  sidebar 313 (layout default 364), Files panel 456 (default 368). The panel
+  is hidden, so only the sidebar differs. `layout.resize` sets them.
+- Window bounds and maximized state (`window.json`), the selected space, tab
+  and pane (`view.json`), and the panel each space last showed
+  (`data/company-tabs/store.json`).
+- Space colours (`shared.json` → `space.colors`) and which extra panels the
+  tab bar offers (`shared.json` → `workspace.panels`, here
+  `["files","changes","search"]`). Both fall back to defaults: one colour per
+  space, Files and Changes only.
+- Machines and their spaces/tabs live in herdr-core (`hc`), not in this repo:
+  a new machine starts with local spaces only. A space's name and colour are
+  not tied to its id, so those ids in `space.colors` won't match anyway.
