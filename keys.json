@@ -84,5 +84,8 @@
   },
   "layout:coordinator": {
     "cmd-k": "mod.open:coordinator-agents"
+  },
+  "layout:herdr-devvi": {
+    "ctrl-shift-i": "layout.toggle:office"
   }
 }

@@ -1,0 +1,74 @@
+# Herdr Devvi
+
+A pixel-art office for Herdr. A wooden **HERDR CODING / ENGINEERING FLOOR** sidebar turns every space into a metro stop, the strip above the terminal is a living office where each agent types, waits, celebrates, or wanders off, and the terminal, side panel and status bar share the same warm pixel chrome. The layout is meant for a wide window and has a usable 44 px rail when the sidebar is folded.
+
+Install: Read `~/.config/herdr-app/AGENTS.md`, then add this layout:
+
+https://github.com/aadiityaak/herdr-devvi
+
+![Herdr Devvi](preview.png)
+
+## What you see
+
+- **Sidebar**, 364 px (`min` 44, `max` 480), background `#181825`, border `#313244`, no radius.
+  - **Brand**, 46 px: logo, `HERDR CODING` over `ENGINEERING FLOOR`, keyboard/search, and the sidebar button.
+  - **Spaces**, weight 1: one section per machine line, 30 px headers, 66 px space cards and 24 px session rows. A card has a 54×40 mini office room in the space colour, the name, branch/ahead/behind, and status chips (`2 typing`, `1 needs you`, `1 shipped`, `2 break`). A machine line ends in a dashed **new station** stop.
+  - **Footer**, 62 px: Settings and Add machine.
+  - Folded, the sidebar is a 44 px rail: a centered sidebar button, a new-space plus, one 26 px letter tile per machine group, and 26 px program tiles per space. The rail uses the most urgent agent's program icon, falls back to the pane's terminal icon, and shows a 5 px status dot. Tooltips carry the space name, agent count, machine and fold hint.
+- **Tabs**, 42 px: pixel-framed tabs with program icon, title, spinner/alert/tick and close; `AGENTS`, `+`, `FILES`, `CHANGES` and the window buttons on the right.
+- **Office**, 250 px (`min` 170, `max` 520), 8 px side padding: wall, floor, desks, chairs, PCs, plants, seasonal decor, a cat, water cooler, couch, door, whiteboard and the framed **Employee of the Month** portrait. The portrait cycles `eotm-1.png` … `eotm-4.png` every 5 s. Agent workers type, raise a hand, cheer or doze; idle workers walk to the cooler, shelves, window, door or a colleague.
+- **Terminal**, weight 1: the active tab's panes in a 10 px rounded frame, 8 px gap, 40 px header. The header shows a duck/avatar, editable name, role chip, terminal address, folder, status chip, and split/zoom/close buttons on hover.
+- **Panel**, 368 px (`min` 280, `max` 900), **Files** (Material icons) or **Changes**, toggled and remembered per space. The current saved state has it hidden; a fresh copy shows the Files panel until you toggle it.
+- **Status**, 28 px: machine, active space, branch, agent count, `needs you` count, and the actual `app.palette` shortcut.
+- **Theme**: `pixel-hq` (Catppuccin Mocha values), background `backgrounds/wall-dim50.jpg`, `titlebar: none`, terminal padding `[14, 12]`, terminal opacity `0`.
+
+## How it behaves
+
+- **Office** follows every agent. `working` types at the desk with a live screen and mug steam; `blocked` jumps and blinks `NEEDS YOU`; `done` gets a ✓ and confetti until you look; `idle` may wander, chat, or nap. Three finishes in five minutes brings pizza. The cat roams independently. Night dims the room and lights the desk lamps; the windows follow the local clock and, only if `WEATHER` is turned on, the current weather.
+- Clicking a worker, desk or the office monitor focuses that agent (`pane.focus`). The EOTM frame is a tooltip with `Employee of the Month · <name>`.
+- **Spaces**: click to select; right-click for the space menu; drag a row to reorder; drag the rail edge to narrow (only where the layout permits it); click a machine header to fold its line. The **new station** stop opens `space.new`.
+- **Rail**: click a program tile to select its space; click a machine letter to fold/unfold; hover for the name/count; the active tile gets the selected background and the group line colour.
+- **Tabs**: click to select; double-click to rename; drag to reorder; `+` opens the new-tab menu; `FILES`/`CHANGES` toggle the side panel; `AGENTS` toggles the office strip.
+- **Pane header**: click the name or role to rename; double-click the terminal address to copy it; hover for split right/down, zoom and close.
+- **Keys**: `ctrl-shift-i` toggles the office in this layout. `ctrl-shift-b` hides/shows the whole sidebar; the sidebar button folds it to the 44 px rail. `ctrl-p` opens the palette; `ctrl-shift-/` opens help. `company-hotkeys` reads the live `keys.json` and shows the current bindings.
+- **Status** is live: space name, machine, branch, agent count, blocked count, and the actual palette binding.
+
+## Built from
+
+- `layouts/herdr-devvi.json`: root row of `sidebar` (364 px) and `work`. `work` is a column of `tabs` (42 px), `office` (250 px, padding `[0, 8]`, one `office-strip` stack with `mod: office`), `work-body` (row: `main` with `tab: active` and a 40 px `company-pane` header, `panel` 368 px with `files`/`changes` in a stack) and `status` (28 px). `main` uses radius 10, gap 8, `lone: true`, background `#1e1e2e40`, focus accent, border colour `border`. The root uses `theme.light/dark: pixel-hq`, `backgrounds/wall-dim50.jpg`, `titlebar: none` and `terminal_padding: [14, 12]`.
+- `mods/company-brand/main.js`: 46 px brand and 62 px footer; logo, keyboard/search, sidebar toggle; collapsed centering; footer Settings/Add machine.
+- `mods/company-spaces/main.js`: machine lines (`hc`), spaces and sessions, git branch/ahead/behind (`git`), space colours in `shared("space.colors")`, card art, drag reorder, fold state in local storage, and the 44 px rail. The rail picks the most urgent agent's `program.icon`/`tile`/`color`, falls back to the pane program, and uses `soften(line)` for the group stripe.
+- `mods/company-tabs/main.js`: 32 px tabs, drag/reorder, `tab.new` menu, per-space panel memory (`layout.hide/show/select`), `layout.toggle:office`, and window controls. Uses `box()` / `notch()` pixel chrome.
+- `mods/company-pane/main.js`: 40 px header, duck avatar (`duck.js`) per agent species, name/role rename stored in `pixel-hq-names.json` via `readTextFile`/`writeTextFile`, terminal id copy, status chips, split/zoom/close.
+- `mods/devvi-status/main.js`: the 28 px status bar: machine, active space name, branch, agent count, blocked count, and the actual palette shortcut. It is a custom copy of the shipped `workspace-status`, so the shipped mod stays untouched.
+- `mods/company-hotkeys/main.js`: overlay dialog reading the current `keys.json`.
+- `mods/office/main.js`, `art.js`, `decor.js`, `sprites.js`: the office scene, agent walkers, status screens, EOTM frame, door, cat, pizza, weather hook, seasonal decor, night lighting. `WEATHER` is `false`; `PORTRAIT_SLIDE_MS` is 5000.
+- `mods/file-icons/main.js`, `icons.js`: custom file tree, Material icons, 500-entry cap, Windows PowerShell / POSIX `sh` listing. Includes its license file.
+- Shipped dependencies not copied: `changes`, `workspace-chrome`, `menu`, `machine-add`, `new-menu`, and the standard Herdr services. The shipped `workspace-status` is left untouched; `devvi-status` is the custom bar used here.
+- Art: `office/assets/*` (desks, chairs, plants, pets, decorations), `company-brand/logo.png`, `company-*/**.svg`, `backgrounds/wall-dim50.jpg`.
+
+## Watch out
+
+- **Programs and files** (say this before installing):
+  - `company-spaces` calls `hc` (`machine ls`, `machine login`) and `exec("git", …)` for branch/ahead/behind; it watches local git folders. No network by the mod itself.
+  - `company-pane` reads and writes `~/.config/herdr-app/pixel-hq-names.json` for custom pane names/roles.
+  - `company-hotkeys` reads `~/.config/herdr-app/keys.json`.
+  - `file-icons` runs `powershell` on Windows or `sh` elsewhere to list folders and reads file text; no network.
+  - `office` has a weather hook. `WEATHER` is `false`; if turned on it sends the machine's IP to `ipapi.co` and then asks `api.open-meteo.com` for the current code. No other network use.
+- **Layout conflicts**: if `office`, `file-icons` or a `company-*` folder already exists, do not overwrite blindly. Rename the new folder, update the layout's `mod` values, and update the `mods/<name>/` asset paths inside the code (the office, file-icons and brand mods use their own folder name in asset paths).
+- **The sidebar is not drag-resizable** in this layout (`resizable: false`). It folds by the header button to 44 px and hides with `ctrl-shift-b`; the rail's `narrow()` check still supports a dragged width if you change the layout.
+- **The rail shows one program icon per space** (the most urgent agent). Multiple agents in one space share that tile; the tooltip says how many. The expanded card shows the full status chips.
+- **Office check warning**: `herdr-app check office` can print a scheduler warning about pending `cx.timer` work; the check still passes. If a version panics on transitions, verify by switching to the layout and reading `herdr-app status`.
+- **file-icons** is a fork of the shipped `files` mod; it will not inherit future `files` improvements automatically. The icon set is large; the tree caps at 500 entries.
+- **Theme/background** are not optional: `themes/pixel-hq.json` and `backgrounds/wall-dim50.jpg` must be copied or the layout falls back to a missing-preview/theme look.
+- **Updates**: replace the layout, theme, background and the same mod files; merge `keys.json` under `layout:herdr-devvi`; keep any renamed folders. Do not replace the person's whole `keys.json`.
+- **Licences**: office is based on DustyPolk/herdr-office (MIT); file-icons carries its Material Icon Theme licence. Keep both notices when redistributing.
+
+## Done when
+
+- `herdr-app check` passes for `company-brand`, `company-spaces`, `company-tabs`, `company-pane`, `company-hotkeys`, `devvi-status`, `file-icons` and `office`.
+- `layout.switch {"name":"herdr-devvi"}` shows the wooden sidebar, tabs, office strip, terminal and status bar; `herdr-app status` reports no errors.
+- The sidebar button folds to a clean 44 px rail with program icons and tooltips; `ctrl-shift-b` hides/shows the sidebar.
+- Starting an agent puts a worker in the office; blocked/working/done/idle states are visible; clicking a worker focuses its terminal.
+- The EOTM frame changes image within 5 s; the whiteboard counts match `herdr-app ls`.
+- The palette shortcut shown in the status bar opens the palette; `ctrl-shift-i` toggles the office.

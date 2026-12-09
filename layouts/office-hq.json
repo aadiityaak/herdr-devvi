@@ -194,7 +194,7 @@
           "id": "status",
           "type": "block",
           "content": {
-            "mod": "workspace-status"
+            "mod": "devvi-status"
           },
           "size": {
             "px": 28

@@ -60,7 +60,8 @@ export default class WorkspaceChrome extends View {
         .child(row("machine", "mods/company-brand/plus.svg", "Add machine", () => run("mod.open", { name: "machine-add" })));
     }
     const logo = image("mods/company-brand/logo.png").size(34).flex_none();
-    return h_flex().size_full().bg(t.chrome).pl(collapsed ? 6 : 14).pr(10).gap(4).items_center().text_size(13.5)
+    return h_flex().size_full().bg(t.chrome).pl(collapsed ? 0 : 14).pr(collapsed ? 0 : 10).gap(4).items_center().text_size(13.5)
+      .when(collapsed, el => el.justify_center())
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().gap(9).items_center().cursor_pointer()
         .tooltip("Herdr Coding - Click to test pixel notification")
@@ -70,6 +71,7 @@ export default class WorkspaceChrome extends View {
           .child(div().font_family(MONO).font_bold().text_size(9.5).text_color(t.dim).child("ENGINEERING FLOOR")))))
       .when(!collapsed, el => el.child(this.button("hotkeys", svg("mods/company-brand/keyboard.svg").size(15).text_color(t.muted), () => run("mod.open", { name: "company-hotkeys" }))))
       .when(!collapsed, el => el.child(this.button("search", svg("mods/company-brand/search.svg").size(15).text_color(t.muted), () => run("mod.open", { name: "picker" }))))
-      .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/company-brand/sidebar.svg").size(15).text_color(t.muted), toggleSidebar)));
+      .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/company-brand/sidebar.svg").size(15).text_color(t.muted), toggleSidebar)
+        .tooltip(collapsed ? "Open sidebar" : "Collapse sidebar")));
   }
 }

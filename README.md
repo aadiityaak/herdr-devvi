@@ -1,13 +1,50 @@
-# herdr-config
+# herdr-devvi
 
-My [Herdr](https://herdr.dev) app home, versioned: layouts, mods, keys, themes.
+A warm pixel-art office layout for Herdr: wooden brand chrome, metro-line spaces, a living office where every agent is a coworker, a framed terminal, and a compact status bar.
 
-- `layouts/` — `office-hq` (office strip above the terminals, pixel-hq sidebar), plus the layouts it grew from (`office`, `pixel-hq`, and Herdr's `main`/`terminals`/`win98` as they were when this was first pushed).
-- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, `win98`, `agent-flow`, `wallpaper`, a patched `file-icons`, ...) next to Herdr's shipped mods as they were when this was pushed.
-- `backgrounds/` — the wallpaper pictures the `office-hq` layout points at.
-- `keys.json`, `settings.json`, `themes/`.
+![Herdr Devvi](preview.png)
 
-Generated files (`AGENTS.md`, `*.d.ts`, `frame/`, `icons/`, `update-notes*`) and session state (`shared.json`, `view.json`, `layouts/.state/`, ...) are ignored; Herdr rewrites them.
+## Install
+
+Read `~/.config/herdr-app/AGENTS.md`, then add this layout:
+
+https://github.com/aadiityaak/herdr-devvi
+
+The layout is called **herdr-devvi**. If `office`, `file-icons`, or a `company-*` mod already exists, follow the rename rule in `AGENTS.md` and update the layout's `mod` references.
+
+## What is in here
+
+```
+layouts/herdr-devvi.json     the layout
+layouts/herdr-devvi.png      its settings preview
+mods/company-brand/          sidebar header and footer
+mods/company-spaces/         spaces as metro lines, cards and rail
+mods/company-tabs/           tab bar and panel/office/window controls
+mods/company-pane/           terminal pane header
+mods/devvi-status/           custom 28 px status bar
+mods/company-hotkeys/        shortcut dialog opened from the header
+mods/file-icons/             file tree with Material icons
+mods/office/                 the office strip
+themes/pixel-hq.json         Catppuccin Mocha palette named pixel-hq
+backgrounds/wall-dim50.jpg   the dimmed wall behind the work area
+keys.json                    layout:herdr-devvi keys (ctrl-shift-i)
+preview.png                  gallery preview
+RECIPE.md                    the build brief
+```
+
+## Update
+
+Replace `layouts/herdr-devvi.json`, `layouts/herdr-devvi.png`, `themes/pixel-hq.json`, `backgrounds/wall-dim50.jpg`, and the files under the same `mods/` folders. Merge `keys.json` under `layout:herdr-devvi`; do not replace the person's other keys. If a mod was renamed on first install, keep that name and update the layout references instead of creating a duplicate.
+
+## Attribution
+
+The office mod is based on [DustyPolk/herdr-office](https://github.com/DustyPolk/herdr-office), MIT. The file icons are from Material Icon Theme; see `mods/file-icons/LICENSE-material-icon-theme.txt`.
+
+---
+
+## Full config restore
+
+This repo also carries the full Herdr home snapshot, including the older `office-hq` layout, other layouts, shipped-mod copies, `keys.json` and `settings.json`. The gallery layout is `herdr-devvi`; use `RECIPE.md` for the minimal install. For an exact full-home restore, follow the rest of this file.
 
 ## Restore (for a person or an AI agent)
 
@@ -25,7 +62,7 @@ Prerequisites:
 Steps:
 
 1. Clone the repo somewhere temporary:
-   `git clone https://github.com/aadiityaak/herdr-config.git`
+   `git clone https://github.com/aadiityaak/herdr-devvi.git`
 2. Copy the tracked payload into the Herdr home (create folders as needed):
    - `layouts/` (all files, including the `.svg` previews)
    - `mods/` (all folders and files)
@@ -42,10 +79,10 @@ Steps:
 4. Check every copied mod. Expect `check passed` for each:
    `for d in mods/*/; do herdr-app check "$d"; done`
    (On PowerShell: `Get-ChildItem mods -Directory | ForEach-Object { herdr-app check $_.FullName }`.)
-   At minimum this must pass for the mods `office-hq` and the keys actually
+   At minimum this must pass for the layout `office-hq` and the keys actually
    use: `mods/office`, `mods/company-brand`, `mods/company-spaces`,
-   `mods/tabs`, `mods/company-pane`, `mods/file-icons`, `mods/changes`,
-   `mods/workspace-status` (layout), plus `mods/company-switcher`,
+   `mods/company-tabs`, `mods/company-pane`, `mods/file-icons`, `mods/changes`,
+   `mods/devvi-status` (layout), plus `mods/company-switcher`,
    `mods/company-music`, `mods/agent-flow`, `mods/wallpaper` (key-bound)
    and `mods/better-sidebar`,
    `mods/win98` (installed, used by the other layouts/themes).
@@ -67,7 +104,7 @@ Steps:
   line up with the pane/panel cards below, the active tab's terminals with
   a 40 px `company-pane` header (the pixel-hq card: species avatar, name,
   role chip, address, cwd, status), and a 28 px status bar
-  (`workspace-status`). The office sits in a padded one-child `column`
+  (`devvi-status`). The office sits in a padded one-child `column`
   around a `stack` whose `corners` (`radii: [10,10,10,10]`,
   `outside: "canvas"`) cut the mod's content; a block's own `radius` only
   paints its background, so it cannot round a full-bleed mod like this one.

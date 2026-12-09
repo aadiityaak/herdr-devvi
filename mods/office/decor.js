@@ -128,7 +128,12 @@ function face(who, w, s) {
 }
 
 // The Employee of the Month frame cycles through these, one every PORTRAIT_SLIDE_MS.
-export const portraitSlides = ["mods/office/assets/eotm-1.png", "mods/office/assets/eotm-2.png"];
+export const portraitSlides = [
+  "mods/office/assets/eotm-1.png",
+  "mods/office/assets/eotm-2.png",
+  "mods/office/assets/eotm-3.png",
+  "mods/office/assets/eotm-4.png",
+];
 
 // A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
