@@ -50,7 +50,6 @@
     "ctrl-shift-t": "tab.new",
     "ctrl-shift-k": "mod.open:picker",
     "ctrl-shift-p": "app.palette",
-    "ctrl-p": "mod.open:company-switcher",
     "ctrl-,": "app.settings",
     "ctrl-shift-o": "pane.split:right",
     "ctrl-shift-e": "pane.split:down",
@@ -60,7 +59,10 @@
     "ctrl-shift-l": "layout.switch",
     "f2": "tab.rename",
     "shift-f2": "space.rename",
-    "ctrl-shift-m": "mod.open:company-music"
+    "ctrl-shift-m": "mod.open:company-music",
+    "ctrl-p": "mod.open:company-switcher",
+    "ctrl-shift-g": "mod.open:agent-flow",
+    "ctrl-a w": "mod.open:wallpaper"
   },
   "layout:office": {
     "ctrl-shift-i": "layout.toggle:office"
@@ -79,5 +81,8 @@
   },
   "layout:office-hq": {
     "ctrl-shift-i": "layout.toggle:office"
+  },
+  "layout:coordinator": {
+    "cmd-k": "mod.open:coordinator-agents"
   }
 }

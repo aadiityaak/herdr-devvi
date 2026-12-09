@@ -101,7 +101,12 @@
                 "weight": 1
               },
               "corners": {
-                "radii": [10, 10, 10, 10],
+                "radii": [
+                  10,
+                  10,
+                  10,
+                  10
+                ],
                 "outside": "canvas"
               }
             }
@@ -111,7 +116,10 @@
           },
           "min": 170,
           "max": 520,
-          "padding": [0, 8]
+          "padding": [
+            0,
+            8
+          ]
         },
         {
           "id": "work-body",
@@ -131,7 +139,7 @@
                     "height": 40,
                     "position": "top"
                   },
-                  "background": "background",
+                  "background": "#1e1e2e40",
                   "border": {
                     "width": 1,
                     "color": "border"
@@ -158,7 +166,7 @@
                       "id": "files",
                       "type": "block",
                       "content": {
-                        "mod": "files"
+                        "mod": "file-icons"
                       }
                     },
                     {
@@ -176,8 +184,7 @@
                 "px": 368
               },
               "min": 280,
-              "max": 900,
-              "hidden": true
+              "max": 900
             }
           ],
           "padding": 8,
@@ -197,12 +204,19 @@
       "resizable": false
     }
   ],
-  "background": "canvas",
-  "theme": "pixel-hq",
+  "background": {
+    "image": "backgrounds/simon-lee-M-6QQXJ8AG4-unsplash-dim60.jpg",
+    "fit": "cover"
+  },
+  "theme": {
+    "light": "pixel-hq",
+    "dark": "pixel-hq"
+  },
   "terminal_padding": [
     14,
     12
   ],
+  "terminal_opacity": 0,
   "divider": {
     "width": 1,
     "color": "border"

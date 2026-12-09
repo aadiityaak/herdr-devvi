@@ -3,7 +3,8 @@
 My [Herdr](https://herdr.dev) app home, versioned: layouts, mods, keys, themes.
 
 - `layouts/` — `office-hq` (office strip above the terminals, pixel-hq sidebar), plus the layouts it grew from (`office`, `pixel-hq`, and Herdr's `main`/`terminals`/`win98` as they were when this was first pushed).
-- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, `win98`, ...) next to Herdr's shipped mods as they were when this was pushed.
+- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, `win98`, `agent-flow`, `wallpaper`, a patched `file-icons`, ...) next to Herdr's shipped mods as they were when this was pushed.
+- `backgrounds/` — the wallpaper pictures the `office-hq` layout points at.
 - `keys.json`, `settings.json`, `themes/`.
 
 Generated files (`AGENTS.md`, `*.d.ts`, `frame/`, `icons/`, `update-notes*`) and session state (`shared.json`, `view.json`, `layouts/.state/`, ...) are ignored; Herdr rewrites them.
@@ -28,6 +29,7 @@ Steps:
 2. Copy the tracked payload into the Herdr home (create folders as needed):
    - `layouts/` (all files, including the `.svg` previews)
    - `mods/` (all folders and files)
+   - `backgrounds/` (the wallpaper picture)
    - `themes/`
    - `keys.json`, `settings.json`
    Overwrite existing files. If the target already has its own config, read
@@ -42,9 +44,10 @@ Steps:
    (On PowerShell: `Get-ChildItem mods -Directory | ForEach-Object { herdr-app check $_.FullName }`.)
    At minimum this must pass for the mods `office-hq` and the keys actually
    use: `mods/office`, `mods/company-brand`, `mods/company-spaces`,
-   `mods/tabs`, `mods/company-pane`, `mods/files`, `mods/changes`,
+   `mods/tabs`, `mods/company-pane`, `mods/file-icons`, `mods/changes`,
    `mods/workspace-status` (layout), plus `mods/company-switcher`,
-   `mods/company-music` (key-bound) and `mods/better-sidebar`,
+   `mods/company-music`, `mods/agent-flow`, `mods/wallpaper` (key-bound)
+   and `mods/better-sidebar`,
    `mods/win98` (installed, used by the other layouts/themes).
 5. Select the layout:
    `herdr-app do layout.switch '{"name":"office-hq"}'`
