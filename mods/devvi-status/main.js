@@ -62,16 +62,28 @@ export default class WorkspaceStatus extends View {
     const t = theme();
     const space = spaces().find(s => s.active);
     const list = agents();
-    const needs = list.filter(a => a.status === "blocked").length;
+    const count = (status) => list.filter(a => a.status === status).length;
+    const working = count("working"), blocked = count("blocked"), done = count("done");
+    const idle = list.length - working - blocked - done;
+    const firstBlocked = list.find(a => a.status === "blocked");
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${icon}.svg`).size(13)).child(text);
+    const stat = (text, color, extra) => {
+      const row = h_flex().gap(5).items_center().flex_none()
+        .child(div().size(6).rounded(3).bg(color)).child(div().child(text));
+      return extra ? row.id(extra.id).cursor_pointer().hover(s => s.bg(t.hover)).tooltip(extra.tip).on_click(extra.action) : row;
+    };
     return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)
       .child(label(space?.machine ? "server" : "monitor", space?.machine ?? "This computer"))
       .when(Boolean(space?.name), el => el.child(h_flex().gap(6).items_center()
         .child(div().text_color(t.dim).child("·"))
         .child(div().max_w(260).truncate().text_color(t.foreground).tooltip(space.name).child(space.name))))
       .when(Boolean(space?.branch), el => el.child(label("branch", space.branch)))
-      .child(h_flex().gap(6).items_center().child(div().size(6).rounded(3).bg(t.dim)).child(`${list.length} ${list.length === 1 ? "agent" : "agents"}`)
-        .when(needs > 0, el => el.child(div().text_color(t.blocked).child(`· ${needs} ${needs === 1 ? "needs" : "need"} you`))))
+      .child(h_flex().gap(10).items_center().flex_none()
+        .child(stat(`${list.length} ${list.length === 1 ? "agent" : "agents"}`, t.dim))
+        .when(working > 0, el => el.child(stat(`${working} typing`, "#89b4fa")))
+        .when(blocked > 0, el => el.child(stat(`${blocked} ${blocked === 1 ? "needs" : "need"} you`, t.blocked, { id: "needs-you", tip: "Focus the first blocked agent", action: () => run("pane.focus", { pane: firstBlocked?.pane }) })))
+        .when(done > 0, el => el.child(stat(`${done} done`, "#a6e3a1")))
+        .when(idle > 0, el => el.child(stat(`${idle} break`, "#9aa0aa"))))
       .child(div().flex_1())
       .child(div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint(t)));
   }

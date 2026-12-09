@@ -19,7 +19,7 @@ https://github.com/aadiityaak/herdr-devvi
 - **Office**, 250 px (`min` 170, `max` 520), 8 px side padding: wall, floor, desks, chairs, PCs, plants, seasonal decor, a cat, water cooler, couch, door, whiteboard and the framed **Employee of the Month** portrait. The portrait cycles `eotm-1.png` … `eotm-4.png` every 5 s. Agent workers type, raise a hand, cheer or doze; idle workers walk to the cooler, shelves, window, door or a colleague.
 - **Terminal**, weight 1: the active tab's panes in a 10 px rounded frame, 8 px gap, 40 px header. The header shows a duck/avatar, editable name, role chip, terminal address, folder, status chip, and split/zoom/close buttons on hover.
 - **Panel**, 368 px (`min` 280, `max` 900), **Files** (Material icons) or **Changes**, toggled and remembered per space. The current saved state has it hidden; a fresh copy shows the Files panel until you toggle it.
-- **Status**, 28 px: machine, active space, branch, agent count, `needs you` count, and the actual `app.palette` shortcut.
+- **Status**, 28 px: machine, active space, branch, agent count, status breakdown (`2 typing`, `6 break`, `1 done`), a red `N need you` pill when agents are blocked, and the actual `app.palette` shortcut. Click the needs-you pill to focus the first blocked agent.
 - **Theme**: `pixel-hq` (Catppuccin Mocha values), background `backgrounds/wall-dim50.jpg`, `titlebar: none`, terminal padding `[14, 12]`, terminal opacity `0`.
 
 ## How it behaves
@@ -31,7 +31,7 @@ https://github.com/aadiityaak/herdr-devvi
 - **Tabs**: click to select; double-click to rename; drag to reorder; `+` opens the new-tab menu; `FILES`/`CHANGES` toggle the side panel; `AGENTS` toggles the office strip.
 - **Pane header**: click the name or role to rename; double-click the terminal address to copy it; hover for split right/down, zoom and close.
 - **Keys**: `ctrl-shift-i` toggles the office in this layout. `ctrl-shift-b` hides/shows the whole sidebar; the sidebar button folds it to the 44 px rail. `ctrl-p` opens the palette; `ctrl-shift-/` opens help. `company-hotkeys` reads the live `keys.json` and shows the current bindings.
-- **Status** is live: space name, machine, branch, agent count, blocked count, and the actual palette binding.
+- **Status** is live: space name, machine, branch, agent count by state, blocked count, and the actual palette binding. The red `N need you` pill focuses the first blocked agent.
 
 ## Built from
 
@@ -71,4 +71,4 @@ https://github.com/aadiityaak/herdr-devvi
 - The sidebar button folds to a clean 44 px rail with program icons and tooltips; `ctrl-shift-b` hides/shows the sidebar.
 - Starting an agent puts a worker in the office; blocked/working/done/idle states are visible; clicking a worker focuses its terminal.
 - The EOTM frame changes image within 5 s; the whiteboard counts match `herdr-app ls`.
-- The palette shortcut shown in the status bar opens the palette; `ctrl-shift-i` toggles the office.
+- The palette shortcut shown in the status bar opens the palette; `ctrl-shift-i` toggles the office. With a blocked agent, the red needs-you pill focuses that agent.
