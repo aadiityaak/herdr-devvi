@@ -146,11 +146,11 @@ export const portraitSlides = [
   "mods/office/assets/eotm-4.png",
 ];
 
-// A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
+// A gold-framed portrait of the busiest agent, kept short: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
 export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false) {
-  const winW = 60;
-  const winH = Math.max(40, Math.min(80, h - 8));
+  const winW = 52;
+  const winH = Math.max(36, Math.min(56, h - 8));
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
   const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;
   const priorArt = priorSlide != null

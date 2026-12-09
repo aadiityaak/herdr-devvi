@@ -283,14 +283,21 @@ export default class Office extends View {
   render(cx) {
     const { width: W, height: H } = this.size;
     const list = agents();
-    // Agents on other machines are working from home: they're on the video call, not in a chair.
-    const here = list.filter((a) => !remote(a.address));
     const all = terminals();
     const now = Date.now();
     setAgentOrder(list.map((a) => a.address));
 
     // Whole sprite pixels where the strip allows: 2px each by default, 3px when it's tall.
     A.setScale(H < 210 ? 3 : H < 330 ? 4 : 6);
+    // Seat everyone the strip can hold: as many desks as fit next to the furniture, local
+    // agents first. The rest stay "working from home" (video wall, if it gets a wall slot).
+    const slotW = A.SLOT * A.P;
+    const fixedW = A.w("fig") + A.w("counter") + A.w("cooler") + A.w("couch-lavender") + A.w("monstera")
+      + (4 + 30 + 30 + 6) * A.S;
+    const slotsFit = Math.floor((W - 24 - fixedW) / slotW);
+    const seatCap = Math.max(1, slotsFit >= 6 ? 6 + Math.floor(slotsFit - 0.5) : slotsFit);
+    const ordered = [...list].sort((a, b) => (remote(a.address) ? 1 : 0) - (remote(b.address) ? 1 : 0) || a.address.localeCompare(b.address));
+    const here = ordered.slice(0, seatCap);
     const deskCount = Math.max(MIN_DESKS, here.length, ...Object.values(this.desk).map((i) => i + 1));
     const g = (this.g = this.geometry(W, H, deskCount));
     this.seat(here, g.door, cx);
@@ -366,7 +373,7 @@ export default class Office extends View {
     return div().id("office").size_full().relative().overflow_hidden().bg("#f8ecdb")
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
-        ...this.room(W, H, g, sky(hour), list, all, now, when),
+        ...this.room(W, H, g, sky(hour), list, all, now, when, here),
         ...(when === "winter" && this.incidentX != null ? [A.still("cabinet", this.incidentX + 60 - 19.5 * g.S, g.floorY - 12 * g.S)] : []),
         ...row(true),
         ...row(false),
@@ -385,7 +392,7 @@ export default class Office extends View {
       ]);
   }
 
-  room(W, H, g, s, list, all, now, when) {
+  room(W, H, g, s, list, all, now, when, here) {
     const { P, S, wallBottom, zoneX } = g;
     const rail = wallBottom - 9 * P;
     const els = [
@@ -406,7 +413,8 @@ export default class Office extends View {
     const weather = this.weather ?? (when === "winter" ? "snow" : null);
     const turns = new Map(all.map((t) => [t.address, t.turn ?? 0]));
     const star = [...list].sort((a, b) => (turns.get(b.address) ?? 0) - (turns.get(a.address) ?? 0))[0];
-    const remotes = list.filter((a) => remote(a.address)).map((a) => ({
+    const seated = new Set(here.map((a) => a.address));
+    const remotes = list.filter((a) => remote(a.address) && !seated.has(a.address)).map((a) => ({
       address: a.address, pane: a.pane, who: this.who[a.address], machine: a.address.split("/")[0],
       name: a.space_name, status: a.status, title: a.title || a.tab_name || a.space_name,
     }));

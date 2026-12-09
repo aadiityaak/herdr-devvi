@@ -147,9 +147,9 @@ mod with local edits checked in. Copying the folder as-is reproduces them:
 - `assets/eotm-1.png` … `eotm-4.png` (all 240×320) are the
   Employee of the Month pictures, shown in `portraitSlides` order
   (`decor.js`), one every `PORTRAIT_SLIDE_MS` (5 s, `main.js`). The gold
-  frame is 4 px with rounded 3 px corners; the art fills a 60×80 window, so
-  240×320 is a clean 4:1 downscale. Add or reorder pictures in
-  `portraitSlides` only.
+  frame is 4 px with rounded 3 px corners; the art fills a 52×56 window, so
+  the 240×320 source is scaled to fit (not a clean integer ratio). Add or
+  reorder pictures in `portraitSlides` only.
 - `decor.js` → `portrait()` adds a light CRT/pixel glitch: three shifted,
   clipped image bands drift by a pixel, plus a faint scanline grid. Tune it
   with `GLITCH_ALPHA` / `SCAN_ALPHA`; set either to `0` to turn that part off.
