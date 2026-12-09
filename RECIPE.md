@@ -19,7 +19,7 @@ https://github.com/aadiityaak/herdr-devvi
 - **Office**, 250 px (`min` 170, `max` 520), 8 px side padding: wall, floor, desks, chairs, PCs, plants, seasonal decor, a cat, water cooler, couch, door, whiteboard and the framed **Employee of the Month** portrait. The portrait cycles `eotm-1.png` … `eotm-4.png` every 5 s. Agent workers type, raise a hand, cheer or doze; idle workers walk to the cooler, shelves, window, door or a colleague.
 - **Terminal**, weight 1: the active tab's panes in a 10 px rounded frame, 8 px gap, 40 px header. The header shows a duck/avatar, editable name, role chip, terminal address, folder, status chip, and split/zoom/close buttons on hover.
 - **Panel**, 368 px (`min` 280, `max` 900), **Files** (Material icons) or **Changes**, toggled and remembered per space. The current saved state has it hidden; a fresh copy shows the Files panel until you toggle it.
-- **Status**, 28 px: machine, active space, branch, agent count, status breakdown (`2 typing`, `6 break`, `1 done`), a red `N need you` pill when agents are blocked, and the actual `app.palette` shortcut. Click the needs-you pill to focus the first blocked agent.
+- **Status**, 28 px: machine, active space, branch, agent count, status breakdown (`2 typing`, `6 break`, `1 done`), a red `N need you` pill when agents are blocked, the actual `app.palette` shortcut, and a **MusicBox mini-player**. The player shows `♪ MUSIC` when idle; during playback it shows prev/play-pause/stop/next, the title and elapsed/total time. Clicking the title opens `company-music`; right-click hides it. Click the needs-you pill to focus the first blocked agent.
 - **Theme**: `pixel-hq` (Catppuccin Mocha values), background `backgrounds/wall-dim50.jpg`, `titlebar: none`, terminal padding `[14, 12]`, terminal opacity `0`.
 
 ## How it behaves
@@ -31,7 +31,7 @@ https://github.com/aadiityaak/herdr-devvi
 - **Tabs**: click to select; double-click to rename; drag to reorder; `+` opens the new-tab menu; `FILES`/`CHANGES` toggle the side panel; `AGENTS` toggles the office strip.
 - **Pane header**: click the name or role to rename; double-click the terminal address to copy it; hover for split right/down, zoom and close.
 - **Keys**: `ctrl-shift-i` toggles the office in this layout. `ctrl-shift-b` hides/shows the whole sidebar; the sidebar button folds it to the 44 px rail. `ctrl-p` opens the palette; `ctrl-shift-/` opens help. `company-hotkeys` reads the live `keys.json` and shows the current bindings.
-- **Status** is live: space name, machine, branch, agent count by state, blocked count, and the actual palette binding. The red `N need you` pill focuses the first blocked agent.
+- **Status** is live: space name, machine, branch, agent count by state, blocked count, and the actual palette binding. The red `N need you` pill focuses the first blocked agent. The music mini-player reads `shared("pixel-hq.music")`, polls `company-music/player.py status` every 3 s, and sends `prev`/`pause`/`resume`/`stop`/`next` to the same player. Clicking the title opens `company-music`; right-click hides the mini-player.
 
 ## Built from
 
@@ -40,7 +40,8 @@ https://github.com/aadiityaak/herdr-devvi
 - `mods/company-spaces/main.js`: machine lines (`hc`), spaces and sessions, git branch/ahead/behind (`git`), space colours in `shared("space.colors")`, card art, drag reorder, fold state in local storage, and the 44 px rail. The rail picks the most urgent agent's `program.icon`/`tile`/`color`, falls back to the pane program, and uses `soften(line)` for the group stripe.
 - `mods/company-tabs/main.js`: 32 px tabs, drag/reorder, `tab.new` menu, per-space panel memory (`layout.hide/show/select`), `layout.toggle:office`, and window controls. Uses `box()` / `notch()` pixel chrome.
 - `mods/company-pane/main.js`: 40 px header, duck avatar (`duck.js`) per agent species, name/role rename stored in `pixel-hq-names.json` via `readTextFile`/`writeTextFile`, terminal id copy, status chips, split/zoom/close.
-- `mods/devvi-status/main.js`: the 28 px status bar: machine, active space name, branch, agent count, blocked count, and the actual palette shortcut. It is a custom copy of the shipped `workspace-status`, so the shipped mod stays untouched.
+- `mods/devvi-status/main.js`: the 28 px status bar: machine, active space name, branch, agent count by state, blocked count, the actual palette shortcut, and the MusicBox mini-player. It polls `mods/company-music/player.py status`; the controls call the same script. It is a custom copy of the shipped `workspace-status`, so the shipped mod stays untouched.
+- `mods/company-music/main.js`, `player.py`: the MusicBox UI and its Python/ffplay/mpv/yt-dlp player. The bottom bar only needs `player.py` plus a Python binary; the mod itself adds the search/install/history UI.
 - `mods/company-hotkeys/main.js`: overlay dialog reading the current `keys.json`.
 - `mods/office/main.js`, `art.js`, `decor.js`, `sprites.js`: the office scene, agent walkers, status screens, EOTM frame, door, cat, pizza, weather hook, seasonal decor, night lighting. `WEATHER` is `false`; `PORTRAIT_SLIDE_MS` is 5000.
 - `mods/file-icons/main.js`, `icons.js`: custom file tree, Material icons, 500-entry cap, Windows PowerShell / POSIX `sh` listing. Includes its license file.
@@ -53,9 +54,11 @@ https://github.com/aadiityaak/herdr-devvi
   - `company-spaces` calls `hc` (`machine ls`, `machine login`) and `exec("git", …)` for branch/ahead/behind; it watches local git folders. No network by the mod itself.
   - `company-pane` reads and writes `~/.config/herdr-app/pixel-hq-names.json` for custom pane names/roles.
   - `company-hotkeys` reads `~/.config/herdr-app/keys.json`.
+  - `devvi-status` runs `mods/company-music/player.py status` every 3 s while the mini-player is shown; its prev/play/pause/stop/next buttons run the same script. It uses `exec` and a Python binary.
+  - `company-music` runs Python plus `ffplay`/`mpv`/`yt-dlp`; YouTube/SoundCloud/search need network and may install packages from its setup UI. Audio plays outside Herdr. The mini-player is hidden if `pixel-hq.musicbox.hidden` is set or the music mod is disabled in settings.
   - `file-icons` runs `powershell` on Windows or `sh` elsewhere to list folders and reads file text; no network.
   - `office` has a weather hook. `WEATHER` is `false`; if turned on it sends the machine's IP to `ipapi.co` and then asks `api.open-meteo.com` for the current code. No other network use.
-- **Layout conflicts**: if `office`, `file-icons` or a `company-*` folder already exists, do not overwrite blindly. Rename the new folder, update the layout's `mod` values, and update the `mods/<name>/` asset paths inside the code (the office, file-icons and brand mods use their own folder name in asset paths).
+- **Layout conflicts**: if `office`, `file-icons`, `company-music` or a `company-*` folder already exists, do not overwrite blindly. Rename the new folder, update the layout's `mod` values, and update the `mods/<name>/` asset paths inside the code (the office, file-icons, company-music and brand mods use their own folder name in asset paths). If `company-music` is renamed, update `devvi-status`'s `mods/company-music/player.py` path too.
 - **The sidebar is not drag-resizable** in this layout (`resizable: false`). It folds by the header button to 44 px and hides with `ctrl-shift-b`; the rail's `narrow()` check still supports a dragged width if you change the layout.
 - **The rail shows one program icon per space** (the most urgent agent). Multiple agents in one space share that tile; the tooltip says how many. The expanded card shows the full status chips.
 - **Office check warning**: `herdr-app check office` can print a scheduler warning about pending `cx.timer` work; the check still passes. If a version panics on transitions, verify by switching to the layout and reading `herdr-app status`.
@@ -66,9 +69,10 @@ https://github.com/aadiityaak/herdr-devvi
 
 ## Done when
 
-- `herdr-app check` passes for `company-brand`, `company-spaces`, `company-tabs`, `company-pane`, `company-hotkeys`, `devvi-status`, `file-icons` and `office`.
+- `herdr-app check` passes for `company-brand`, `company-spaces`, `company-tabs`, `company-pane`, `company-hotkeys`, `company-music`, `devvi-status`, `file-icons` and `office`.
 - `layout.switch {"name":"herdr-devvi"}` shows the wooden sidebar, tabs, office strip, terminal and status bar; `herdr-app status` reports no errors.
 - The sidebar button folds to a clean 44 px rail with program icons and tooltips; `ctrl-shift-b` hides/shows the sidebar.
 - Starting an agent puts a worker in the office; blocked/working/done/idle states are visible; clicking a worker focuses its terminal.
 - The EOTM frame changes image within 5 s; the whiteboard counts match `herdr-app ls`.
 - The palette shortcut shown in the status bar opens the palette; `ctrl-shift-i` toggles the office. With a blocked agent, the red needs-you pill focuses that agent.
+- The status bar shows `♪ MUSIC`; clicking opens `company-music`. If Python + ffplay/mpv + yt-dlp are available, play a track and the mini-player shows title, time, and working prev/pause/stop/next controls.

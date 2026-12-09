@@ -21,8 +21,9 @@ mods/company-brand/          sidebar header and footer
 mods/company-spaces/         spaces as metro lines, cards and rail
 mods/company-tabs/           tab bar and panel/office/window controls
 mods/company-pane/           terminal pane header
-mods/devvi-status/           custom 28 px status bar
+mods/devvi-status/           custom 28 px status bar with music mini-player
 mods/company-hotkeys/        shortcut dialog opened from the header
+mods/company-music/          MusicBox player and bottom-bar controls
 mods/file-icons/             file tree with Material icons
 mods/office/                 the office strip
 themes/pixel-hq.json         Catppuccin Mocha palette named pixel-hq
