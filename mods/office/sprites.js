@@ -38,6 +38,7 @@ export const SIZE = {
   "globe": [32, 43],
   "hang-ivy": [23, 32],
   "hang-pink": [19, 32],
+  "cabinet": [45, 60],
   "i-alpaca": [22, 29],
   "i-axolotl": [28, 25],
   "i-bear": [19, 28],
@@ -158,7 +159,6 @@ export const SIZE = {
   "teatable": [30, 38],
   "umbrellas": [25, 42],
   "vending": [40, 59],
-  "xmastree": [40, 62],
 };
 export const ANIM = {
   "cat-sit": [34, 38, -20, -38],

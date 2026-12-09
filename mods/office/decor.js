@@ -67,6 +67,11 @@ function weatherIn(kind, w, h) {
   return [];
 }
 
+// A light CRT/pixel glitch for the portrait and the ship-it picture: shifted scan
+// bands + a faint scanline grid. Set either alpha to 0 to turn that part off.
+const GLITCH_ALPHA = 0.42;
+const SCAN_ALPHA = 0.11;
+
 // A framed picture, with a brass plate under it when it has something to say.
 // `style` "frame" wraps the art in a soft pastel-blue frame and border.
 export function picture(x, y, [name, caption, style]) {
@@ -75,10 +80,26 @@ export function picture(x, y, [name, caption, style]) {
   const pad = framed ? 3 : 0;
   const bd = framed ? 2 : 0;
   const W = w + 2 * (pad + bd), H = h + 2 * (pad + bd);
+  const glitch = name === "pic-boat";
+  const band = (top, height, dx) => div().absolute().left(0).top(top).w(w).h(height).overflow_hidden()
+    .child(A.still(name, dx, h - top).opacity(GLITCH_ALPHA)
+      .loop("left", { from: dx, to: dx + 1, period: 900 + top * 20 }));
+  const bands = glitch && GLITCH_ALPHA > 0 ? [
+    band(Math.round(h * 0.18), 3, 2),
+    band(Math.round(h * 0.52), 2, -1),
+    band(Math.round(h * 0.78), 4, 1),
+  ] : [];
+  const scanlines = glitch && SCAN_ALPHA > 0
+    ? Array.from({ length: Math.floor(h / 4) }, (_, i) =>
+        div().absolute().left(0).top(i * 4).w(w).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
+    : [];
   return div().absolute().left(x - pad - bd).top(y - pad - bd).w(W).flex().flex_col().items_center()
     .child(div().relative().w(W).h(H)
       .when(framed, (el) => el.rounded(3).bg("#cfe6f7").border_2().border_color("#aecbe4").overflow_hidden())
-      .child(A.still(name, pad, pad + h)))
+      .child(A.still(name, pad, pad + h))
+      .when(glitch, el => el.child(div().absolute().left(pad).top(pad).w(w).h(h).overflow_hidden()
+        .children(bands)
+        .children(scanlines))))
     .when(Boolean(caption), (el) => el.child(div().mt(3).px(4).py(1).rounded(3).bg("#f6d98a").border_1().border_color("#d9b45a")
       .flex().flex_col().items_center().text_size(7).font_bold().text_color("#6b4a1e").whitespace_nowrap()
       .children(caption.split("\n").map((l) => div().child(l)))));
@@ -111,16 +132,6 @@ export function whiteboard(x, y, rows) {
     .child(A.still("t-star", 150 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
 }
 
-// "DAYS SINCE LAST INCIDENT", flipped back to a blinking 0 while someone is blocked.
-export function incidentSign(x, y, h, days, now) {
-  return div().absolute().left(x).top(y).w(96).h(Math.min(h, 96)).p(5).bg("#ffe58a").border_3().border_color("#e9b949").rounded(10)
-    .flex().flex_col().items_center().justify_between().text_color("#7a5a16")
-    .child(div().text_size(8).font_bold().child("DAYS SINCE LAST"))
-    .child(div().px(9).rounded(6).bg("#4a3f5c").text_size(24).font_bold().text_color(now ? "#ff8a8a" : "#9dffb4")
-      .child(String(now ? 0 : days)).when(now, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 600 })))
-    .child(div().text_size(8).font_bold().child("INCIDENT"));
-}
-
 // A person's face in a box w wide: the top of their portrait sprite, `s` px per sprite pixel.
 function face(who, w, s) {
   const name = `p-${who}`;
@@ -128,19 +139,47 @@ function face(who, w, s) {
 }
 
 // The Employee of the Month frame cycles through these, one every PORTRAIT_SLIDE_MS.
-export const portraitSlides = ["mods/office/assets/eotm-1.png", "mods/office/assets/eotm-2.png"];
+export const portraitSlides = [
+  "mods/office/assets/eotm-1.png",
+  "mods/office/assets/eotm-2.png",
+  "mods/office/assets/eotm-3.png",
+  "mods/office/assets/eotm-4.png",
+];
 
-// A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
+// A gold-framed portrait of the busiest agent, kept short: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
-export function portrait(x, y, h, who, slide = 0) {
-  const winW = 60;
-  const winH = Math.max(40, Math.min(80, h - 8));
+export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false) {
+  const winW = 52;
+  const winH = Math.max(36, Math.min(56, h - 8));
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
+  const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;
+  const priorArt = priorSlide != null
+    ? portraitSlides[((priorSlide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length]
+    : null;
+  const s = ((slide % 4) + 4) % 4;
+  // Three horizontal bands show the same picture shifted by a pixel or two; each
+  // band is clipped, and the image inside drifts one pixel so the distortion breathes.
+  const band = (top, height, dx) => div().absolute().left(0).top(top).w(winW).h(height).overflow_hidden()
+    .child(image(art).absolute().left(2 + dx).top(-top - 2).w(winW + 4).h(winH + 4).opacity(GLITCH_ALPHA)
+      .loop("left", { from: 2 + dx, to: 2 + dx + 1, period: 1100 + top * 30 }));
+  const bands = GLITCH_ALPHA > 0 ? [
+    band(Math.round(winH * 0.16), 3, s % 2 ? 2 : -2),
+    band(Math.round(winH * 0.47), 2, s % 3 ? -1 : 2),
+    band(Math.round(winH * 0.74), 4, s % 2 ? -2 : 2),
+  ] : [];
+  const scanlines = SCAN_ALPHA > 0
+    ? Array.from({ length: Math.floor(winH / 4) }, (_, i) =>
+        div().absolute().left(0).top(i * 4).w(winW).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
+    : [];
   return div().absolute().left(x - 6).top(y).w(96)
     .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#f3cd6a")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
-        .child(image(art).absolute().left(0).top(0).w(winW).h(winH)))
+        .child(image(art).absolute().left(0).top(0).w(winW).h(winH))
+        .when(Boolean(priorArt), el => el.child(image(priorArt).id("eotm-prev").absolute().left(0).top(0).w(winW).h(winH)
+          .opacity(fade ? 1 : 0).transition("opacity", { duration: 480, easing: "ease-out" })))
+        .children(bands)
+        .children(scanlines))
       .child(A.still("t-star", winW + 8 - A.w("t-star") + 5, A.h("t-star") - 6)));
 }
 

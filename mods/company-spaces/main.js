@@ -3,7 +3,7 @@
 // its first terminal is in now, only where unusual: branch, ahead/behind. Agent state lives in the agents list, not here. Click to
 // switch, right-click for its menu, drag to reorder.
 
-import { View, div, svg } from "gpui-kit";
+import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
 import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
 
@@ -384,7 +384,7 @@ export default class Spaces extends View {
         || spaces().some(s => (s.machine ?? null) === m && !this.shown.has(s.id));
     };
     const loadingRow = m => h_flex().id(`machine-loading-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).items_center().when(collapsed, el => el.justify_center()).text_size(12).text_color(t.dim).child(collapsed ? "…" : "Loading…");
-    if (!remote.length && collapsed) return loading(null) && !rows.length ? [loadingRow(null)] : rows.map((r) => this.compact(r, t));
+    if (!remote.length && collapsed) return loading(null) && !rows.length ? [loadingRow(null)] : rows.map((r, i) => this.compact(r, t, LINES[0], i, null));
     const rank = (m) => (this.order.includes(m) ? this.order.indexOf(m) : Infinity);
     const byDefault = [null, ...remote];
     const machineNames = [...byDefault].sort((a, b) => rank(a) - rank(b) || byDefault.indexOf(a) - byDefault.indexOf(b));
@@ -406,16 +406,16 @@ export default class Spaces extends View {
       const login = machine?.state === "needs_login" ? `hc machine login ${m}` : null;
       const folded = this.folded.has(m);
       const line = connected ? LINES[n % LINES.length] : t.dim;
-      const draw = (r) => (collapsed ? this.compact(r, t) : this.row(r, t, line));
+      const draw = (r, n) => (collapsed ? this.compact(r, t, line, n, m) : this.row(r, t, line));
       const bullet = div().relative().w(20).h(20).flex_none().children(pix(line, 20, 20))
         .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
           .child([...(m ?? "this computer")][0].toUpperCase()))
         .when(!folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
-      const icon = svg(`mods/company-spaces/${m ? "server" : "monitor"}.svg`).size(13).flex_none();
-      const badge = div().absolute().right(-3).bottom(-2).size(6).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
-      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(collapsed ? 26 : 28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
-        .when(collapsed, el => el.mt(4).w(RAIL_CELL).justify_center().tooltip(login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"))
+      const badge = div().absolute().right(0).bottom(2).size(6).border_1().border_color(t.chrome).bg(connected ? t.ansi2 : t.dim);
+      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(t.dim)
+        .when(collapsed, el => el.mt(at === 0 ? 4 : 12).w(RAIL_CELL).justify_center().tooltip(`${login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"} · ${mine.length} station${mine.length === 1 ? "" : "s"} · click to fold`))
         .when(collapsed, el => el.cursor_pointer())
+        .when(collapsed && folded, el => el.opacity(0.55))
         .when(!collapsed, el => el.bg("#181825").mb(2).h(30).child(div().absolute().left(0).right(0).bottom(0).h(2).bg(line)))
         .hover(s => s.bg(t.hover))
         .on_click((_e, cx) => {
@@ -444,7 +444,8 @@ export default class Spaces extends View {
           .when(target && from > at, el => dropBar(el, false))
           .when(hovered, el => el.child(grip(t.dim))))
         .when(!collapsed, el => el.child(bullet))
-        .when(collapsed, el => el.child(div().relative().flex_none().child(icon).when(Boolean(m), el => el.child(badge))))
+        .when(collapsed, el => el.child(div().relative().size(26).flex().items_center().justify_center()
+          .child(bullet).when(Boolean(m), el => el.child(badge))))
         .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(10).text_color(connected ? t.foreground : t.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} LINE`))
           .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(11).font_family(MONO).text_color(t.foreground))))
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
@@ -479,9 +480,9 @@ export default class Spaces extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(login); this.copiedLogin = login; cx.notify(); })
             .child(this.copiedLogin === login ? "Copied" : "Copy")))] : [];
       const tail = collapsed && mine.length ? [] : [!mine.length && loading(m) ? loadingRow(m) : cell(empty)];
-      if (collapsed) return [cell(head), ...guidance, ...(folded ? [] : [...mine.map(draw), ...tail])];
+      if (collapsed) return [cell(head), ...guidance, ...(folded ? [] : [...mine.map((r, n) => draw(r, n)), ...tail])];
       const zone = (el) => el.relative().on_mouse_move((_e, cx) => this.overLineAt(m, cx)).on_mouse_up("left", (_e, cx) => { if (this.dragLine) { this.dropLine(m); cx.notify(); } });
-      const items = [head, ...failed, ...guidance.map(zone), ...(folded ? [] : [...mine.map(draw), ...tail.map(zone)])];
+      const items = [head, ...failed, ...guidance.map(zone), ...(folded ? [] : [...mine.map((r, n) => draw(r, n)), ...tail.map(zone)])];
       if (target && from < at) dropBar(items[items.length - 1], true);
       return items;
     });
@@ -775,19 +776,37 @@ export default class Spaces extends View {
       .when(tab.panes > 1, (el) => el.child(div().flex_none().text_size(10).font_family(MONO).text_color(t.dim).child(`${tab.panes}`)));
   }
 
-  compact({ w, i }, t) {
+  compact({ w }, t, line, n, machine) {
+    const crew = this.crew?.get(w.id) ?? [];
+    const lead = crew.find(a => a.status === "blocked") ?? crew.find(a => a.status === "working")
+      ?? crew.find(a => a.status === "done") ?? crew[0];
+    const activeTab = (w.tabs ?? []).find(t => t.active)?.id;
+    const leadPane = this.ps?.find(p => p.tab === activeTab && p.terminal)
+      ?? this.ps?.find(p => (w.tabs ?? []).some(t => t.id === p.tab) && p.terminal);
+    const program = lead?.program ?? leadPane?.program;
+    const status = lead?.status ?? w.status;
+    const dot = status === "blocked" ? "#f38ba8" : status === "working" ? "#89b4fa" : status === "done" ? "#a6e3a1" : null;
+    const glyph = program?.icon
+      ? div().relative().size(26).flex_none().border_1().border_color(w.active ? line : "#ffffff18")
+        .bg(program.tile ?? t.raised).flex().items_center().justify_center()
+        .child(program.tint ? svg(program.icon).size(17).text_color(program.color ?? t.foreground) : image(program.icon).size(17))
+      : div().relative().text_color(w.active ? t.foreground : t.muted).child(String(n + 1));
     return railCell(h_flex()
       .id(`space-${w.id}`)
       .relative()
       .w(RAIL_CELL)
       .h(26)
+      .mb(1)
       .justify_center()
       .items_center()
       .children(pix(w.active ? t.selected : "#00000000", RAIL_CELL, 26))
       .when(!w.active, (el) => el.hover((s) => s.bg(t.hover)))
+      .tooltip(`${w.name}${machine ? ` · ${machine}` : ""} · ${crew.length ? `${crew.length} agent${crew.length === 1 ? "" : "s"}` : "terminal"}`)
       .on_click(() => run("space.select", { id: w.id }))
-      .child(div().relative().text_color(w.active ? t.foreground : t.muted).child(String(i + 1)))
-      .child(div().absolute().right(5).text_color(tone(t, w.status)).child(glyph(w.status))));
+      .child(glyph)
+      .child(div().absolute().left(1).top(4).bottom(4).w(2).bg(w.active ? line : soften(line, 0.2)))
+      .when(Boolean(dot), (el) => el.child(div().absolute().right(4).bottom(1).size(5).bg(dot)
+        .when(status === "blocked", (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" })))));
   }
 
   render() {
@@ -823,7 +842,7 @@ export default class Spaces extends View {
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(t.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(t.dim).child("SPACES")))
-        .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).on_click(() => run("space.new")).child(plus(t.muted))))
+        .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(t.hover)).tooltip("New space").on_click(() => run("space.new")).child(plus(t.muted))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
         .children(this.grouped(t, collapsed)));

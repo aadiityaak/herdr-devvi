@@ -1,12 +1,60 @@
-# herdr-config
+# herdr-devvi
 
-My [Herdr](https://herdr.dev) app home, versioned: layouts, mods, keys, themes.
+A warm pixel-art office layout for Herdr: wooden brand chrome, metro-line spaces, a living office where every agent is a coworker, a framed terminal, and a compact status bar.
 
-- `layouts/` — `office-hq` (office strip above the terminals, pixel-hq sidebar), plus the layouts it grew from (`office`, `pixel-hq`, and Herdr's `main`/`terminals`/`win98` as they were when this was first pushed).
-- `mods/` — personal mods (`company-*`, `office`, `better-sidebar`, `win98`, ...) next to Herdr's shipped mods as they were when this was pushed.
-- `keys.json`, `settings.json`, `themes/`.
+![Herdr Devvi](preview.png)
 
-Generated files (`AGENTS.md`, `*.d.ts`, `frame/`, `icons/`, `update-notes*`) and session state (`shared.json`, `view.json`, `layouts/.state/`, ...) are ignored; Herdr rewrites them.
+## Install
+
+Read `~/.config/herdr-app/AGENTS.md`, then add this layout:
+
+https://github.com/aadiityaak/herdr-devvi
+
+The layout is called **herdr-devvi**. If `office`, `file-icons`, or a `company-*` mod already exists, follow the rename rule in `AGENTS.md` and update the layout's `mod` references.
+
+## What is in here
+
+```
+layouts/herdr-devvi.json     the layout
+layouts/herdr-devvi.png      its settings preview
+mods/company-brand/          sidebar header and footer
+mods/company-spaces/         spaces as metro lines, cards and rail
+mods/company-tabs/           tab bar and panel/office/window controls
+mods/company-pane/           terminal pane header
+mods/devvi-status/           custom 28 px status bar with music mini-player
+mods/company-hotkeys/        shortcut dialog opened from the header
+mods/company-music/          MusicBox player and bottom-bar controls
+mods/file-icons/             file tree with Material icons
+mods/office/                 the office strip
+themes/pixel-hq.json         Catppuccin Mocha palette named pixel-hq
+themes/LICENSE-catppuccin-MIT.txt
+backgrounds/wall-dim50.jpg   the dimmed wall behind the work area
+keys.json                    layout:herdr-devvi keys (ctrl-shift-i)
+preview.png                  gallery preview
+RECIPE.md                    the build brief
+```
+
+## Update
+
+Replace `layouts/herdr-devvi.json`, `layouts/herdr-devvi.png`, `themes/pixel-hq.json`, `backgrounds/wall-dim50.jpg`, and the files under the same `mods/` folders. Merge `keys.json` under `layout:herdr-devvi`; do not replace the person's other keys. If a mod was renamed on first install, keep that name and update the layout references instead of creating a duplicate.
+
+## Credits
+
+- **Herdr** — the app, layout format and `hc` runtime this is built for: [herdr.dev](https://herdr.dev).
+- **pixel-hq theme** — the palette is [Catppuccin Mocha](https://github.com/catppuccin/catppuccin) (MIT). The `pixel-hq` name and the pixel chrome around it are local to this layout.
+- **office mod** — based on [DustyPolk/herdr-office](https://github.com/DustyPolk/herdr-office) (MIT); the license is kept in `mods/office/LICENSE`. Its pixel-art sprites were made with [PixelLab](https://pixellab.ai).
+- **file-icons** — [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) by Material Extensions (MIT); see `mods/file-icons/LICENSE-material-icon-theme.txt`.
+- **JetBrains Mono** — used for the mono chrome by the mods; [JetBrains Mono](https://www.jetbrains.com/lp/mono/) is licensed under the SIL Open Font License. It is not bundled, so install it if you want the intended look.
+- **MusicBox** — `company-music`/`player.py` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) (`ffplay`) or [mpv](https://mpv.io) when you play a stream; keep their notices if you redistribute a bundle.
+- **Project art** — the `company-*` mods, `devvi-status`, `company-music`, the layout, the Herdr Coding logo, the pixel-room wallpaper (`backgrounds/wall*.jpg`), the Employee of the Month portraits and the devvi picture are part of this project. The old `simon-lee-*` Unsplash files are not used by `herdr-devvi`.
+
+If you reuse an asset, keep its upstream license and notice.
+
+---
+
+## Full config restore
+
+This repo also carries the full Herdr home snapshot, including the older `office-hq` layout, other layouts, shipped-mod copies, `keys.json` and `settings.json`. The gallery layout is `herdr-devvi`; use `RECIPE.md` for the minimal install. For an exact full-home restore, follow the rest of this file.
 
 ## Restore (for a person or an AI agent)
 
@@ -24,10 +72,11 @@ Prerequisites:
 Steps:
 
 1. Clone the repo somewhere temporary:
-   `git clone https://github.com/aadiityaak/herdr-config.git`
+   `git clone https://github.com/aadiityaak/herdr-devvi.git`
 2. Copy the tracked payload into the Herdr home (create folders as needed):
    - `layouts/` (all files, including the `.svg` previews)
    - `mods/` (all folders and files)
+   - `backgrounds/` (the wallpaper picture)
    - `themes/`
    - `keys.json`, `settings.json`
    Overwrite existing files. If the target already has its own config, read
@@ -40,11 +89,12 @@ Steps:
 4. Check every copied mod. Expect `check passed` for each:
    `for d in mods/*/; do herdr-app check "$d"; done`
    (On PowerShell: `Get-ChildItem mods -Directory | ForEach-Object { herdr-app check $_.FullName }`.)
-   At minimum this must pass for the mods `office-hq` and the keys actually
+   At minimum this must pass for the layout `office-hq` and the keys actually
    use: `mods/office`, `mods/company-brand`, `mods/company-spaces`,
-   `mods/tabs`, `mods/company-pane`, `mods/files`, `mods/changes`,
-   `mods/workspace-status` (layout), plus `mods/company-switcher`,
-   `mods/company-music` (key-bound) and `mods/better-sidebar`,
+   `mods/company-tabs`, `mods/company-pane`, `mods/file-icons`, `mods/changes`,
+   `mods/devvi-status` (layout), plus `mods/company-switcher`,
+   `mods/company-music`, `mods/agent-flow`, `mods/wallpaper` (key-bound)
+   and `mods/better-sidebar`,
    `mods/win98` (installed, used by the other layouts/themes).
 5. Select the layout:
    `herdr-app do layout.switch '{"name":"office-hq"}'`
@@ -64,7 +114,7 @@ Steps:
   line up with the pane/panel cards below, the active tab's terminals with
   a 40 px `company-pane` header (the pixel-hq card: species avatar, name,
   role chip, address, cwd, status), and a 28 px status bar
-  (`workspace-status`). The office sits in a padded one-child `column`
+  (`devvi-status`). The office sits in a padded one-child `column`
   around a `stack` whose `corners` (`radii: [10,10,10,10]`,
   `outside: "canvas"`) cut the mod's content; a block's own `radius` only
   paints its background, so it cannot round a full-bleed mod like this one.
@@ -94,16 +144,38 @@ Steps:
 `mods/office` is the [herdr-office](https://github.com/DustyPolk/herdr-office)
 mod with local edits checked in. Copying the folder as-is reproduces them:
 
-- `assets/eotm-1.png` and `assets/eotm-2.png` (both 240×320) are the
+- `assets/eotm-1.png` … `eotm-4.png` (all 240×320) are the
   Employee of the Month pictures, shown in `portraitSlides` order
   (`decor.js`), one every `PORTRAIT_SLIDE_MS` (5 s, `main.js`). The gold
-  frame is 4 px with rounded 3 px corners; the art fills a 60×80 window, so
-  240×320 is a clean 4:1 downscale. Add or reorder pictures in
-  `portraitSlides` only.
+  frame is 4 px with rounded 3 px corners; the art fills a 52×56 window, so
+  the 240×320 source is scaled to fit (not a clean integer ratio). Add or
+  reorder pictures in `portraitSlides` only.
+- `decor.js` → `portrait()` adds a light CRT/pixel glitch: three shifted,
+  clipped image bands drift by a pixel, plus a faint scanline grid. Tune it
+  with `GLITCH_ALPHA` / `SCAN_ALPHA`; set either to `0` to turn that part off.
+  When the slide changes, the previous picture fades out over 480 ms
+  (`prevSlide` / `slideFade` in `main.js`), so the new one dissolves in.
+- `decor.js` → `picture()` applies the same scanline/band treatment to the
+  `pic-boat` ship-it picture on the wall (the one with the `devvi` plate).
 - `assets/pic-boat.png` (112×92) replaces the shipped "SHIP IT" art; the
   first wall picture is `["pic-boat", "devvi", "frame"]` in `main.js`, and
   `decor.js` → `picture()` gives it the soft pastel-blue mat (`#cfe6f7`)
   and border (`#aecbe4`).
+- `assets/cabinet.png` (864×1152) replaces the seasonal Christmas tree: in
+  December (`season()` returns `winter`) the scene adds `cabinet` in the first
+  special wall slot, 3·S right of its centre and with its bottom 12·S above the
+  floor, drawn between `room()` and the desk rows so desks, chairs and agents
+  occlude it. The "DAYS SINCE
+  LAST INCIDENT" sign that used to occupy that slot was removed; `room()` now
+  yields `null` for it but still records `this.incidentX`, so the Employee of
+  the Month portrait keeps its place and the cabinet follows the slot when the
+  strip is resized. `sprites.js` lists the cabinet at `[45, 60]`; the plant
+  slot at `plantL` always draws `fig`.
+- A second pet: `wanderPet()` / `petView()` in `main.js` walk the capybara
+  (`PET_ART = "i-capybara"`, flipped with `i-capybara-l`) along the floor
+  between the desks and the couch, picking a new spot every 7 s and hopping
+  with a `loop("top")` while it walks (the art has no walk frames). It never
+  naps on desks; the cat keeps that behavior.
 - `WEATHER = false` (top of `main.js`): no network. The mod runs no programs
   (`exec`/`hc`); it only calls `pane.focus` and `terminal.peek`. Its assets
   live in its own folder.

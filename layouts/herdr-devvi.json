@@ -1,5 +1,6 @@
 {
   "id": "root",
+  "preview": "layouts/herdr-devvi.png",
   "type": "row",
   "children": [
     {
@@ -220,6 +221,5 @@
   "traffic_lights": [
     12,
     16
-  ],
-  "preview": "layouts/herdr-devvi.png"
+  ]
 }
