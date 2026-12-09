@@ -135,17 +135,39 @@ export const portraitSlides = [
   "mods/office/assets/eotm-4.png",
 ];
 
+// A light CRT/pixel glitch over the portrait: three shifted scan bands, a faint
+// scanline grid and a per-slide offset. Set GLITCH_ALPHA to 0 to turn it off.
+const GLITCH_ALPHA = 0.42;
+const SCAN_ALPHA = 0.11;
+
 // A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
 export function portrait(x, y, h, who, slide = 0) {
   const winW = 60;
   const winH = Math.max(40, Math.min(80, h - 8));
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
+  const s = ((slide % 4) + 4) % 4;
+  // Three horizontal bands show the same picture shifted by a pixel or two; each
+  // band is clipped, and the image inside drifts one pixel so the distortion breathes.
+  const band = (top, height, dx) => div().absolute().left(0).top(top).w(winW).h(height).overflow_hidden()
+    .child(image(art).absolute().left(2 + dx).top(-top - 2).w(winW + 4).h(winH + 4).opacity(GLITCH_ALPHA)
+      .loop("left", { from: 2 + dx, to: 2 + dx + 1, period: 1100 + top * 30 }));
+  const bands = GLITCH_ALPHA > 0 ? [
+    band(Math.round(winH * 0.16), 3, s % 2 ? 2 : -2),
+    band(Math.round(winH * 0.47), 2, s % 3 ? -1 : 2),
+    band(Math.round(winH * 0.74), 4, s % 2 ? -2 : 2),
+  ] : [];
+  const scanlines = SCAN_ALPHA > 0
+    ? Array.from({ length: Math.floor(winH / 4) }, (_, i) =>
+        div().absolute().left(0).top(i * 4).w(winW).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
+    : [];
   return div().absolute().left(x - 6).top(y).w(96)
     .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#f3cd6a")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
-        .child(image(art).absolute().left(0).top(0).w(winW).h(winH)))
+        .child(image(art).absolute().left(0).top(0).w(winW).h(winH))
+        .children(bands)
+        .children(scanlines))
       .child(A.still("t-star", winW + 8 - A.w("t-star") + 5, A.h("t-star") - 6)));
 }
 
