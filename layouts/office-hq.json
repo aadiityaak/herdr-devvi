@@ -205,7 +205,7 @@
     }
   ],
   "background": {
-    "image": "backgrounds/wall.jpg",
+    "image": "backgrounds/wall-dim50.jpg",
     "fit": "cover"
   },
   "theme": {
