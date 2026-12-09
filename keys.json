@@ -79,5 +79,8 @@
   },
   "layout:office-hq": {
     "ctrl-shift-i": "layout.toggle:office"
+  },
+  "layout:herdr-devvi": {
+    "ctrl-shift-i": "layout.toggle:office"
   }
 }
