@@ -161,6 +161,21 @@ mod with local edits checked in. Copying the folder as-is reproduces them:
   first wall picture is `["pic-boat", "devvi", "frame"]` in `main.js`, and
   `decor.js` → `picture()` gives it the soft pastel-blue mat (`#cfe6f7`)
   and border (`#aecbe4`).
+- `assets/cabinet.png` (864×1152) replaces the seasonal Christmas tree: in
+  December (`season()` returns `winter`) the scene adds `cabinet` in the first
+  special wall slot, 3·S right of its centre and with its bottom 12·S above the
+  floor, drawn between `room()` and the desk rows so desks, chairs and agents
+  occlude it. The "DAYS SINCE
+  LAST INCIDENT" sign that used to occupy that slot was removed; `room()` now
+  yields `null` for it but still records `this.incidentX`, so the Employee of
+  the Month portrait keeps its place and the cabinet follows the slot when the
+  strip is resized. `sprites.js` lists the cabinet at `[45, 60]`; the plant
+  slot at `plantL` always draws `fig`.
+- A second pet: `wanderPet()` / `petView()` in `main.js` walk the capybara
+  (`PET_ART = "i-capybara"`, flipped with `i-capybara-l`) along the floor
+  between the desks and the couch, picking a new spot every 7 s and hopping
+  with a `loop("top")` while it walks (the art has no walk frames). It never
+  naps on desks; the cat keeps that behavior.
 - `WEATHER = false` (top of `main.js`): no network. The mod runs no programs
   (`exec`/`hc`); it only calls `pane.focus` and `terminal.peek`. Its assets
   live in its own folder.

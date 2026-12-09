@@ -132,16 +132,6 @@ export function whiteboard(x, y, rows) {
     .child(A.still("t-star", 150 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
 }
 
-// "DAYS SINCE LAST INCIDENT", flipped back to a blinking 0 while someone is blocked.
-export function incidentSign(x, y, h, days, now) {
-  return div().absolute().left(x).top(y).w(96).h(Math.min(h, 96)).p(5).bg("#ffe58a").border_3().border_color("#e9b949").rounded(10)
-    .flex().flex_col().items_center().justify_between().text_color("#7a5a16")
-    .child(div().text_size(8).font_bold().child("DAYS SINCE LAST"))
-    .child(div().px(9).rounded(6).bg("#4a3f5c").text_size(24).font_bold().text_color(now ? "#ff8a8a" : "#9dffb4")
-      .child(String(now ? 0 : days)).when(now, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 600 })))
-    .child(div().text_size(8).font_bold().child("INCIDENT"));
-}
-
 // A person's face in a box w wide: the top of their portrait sprite, `s` px per sprite pixel.
 function face(who, w, s) {
   const name = `p-${who}`;

@@ -25,7 +25,6 @@ const GRAD_BOW = 2500;
 const COUCH_SEATS = 2;
 const MIN_DESKS = 3;
 const FRONT_ROW = 6;
-const DAY = 86400000;
 const PORTRAIT_SLIDE_MS = 5000;
 const CHAT = ["…", "☕", "lgtm", "standup?", "🍩", "ship it", "nice", "brb", "tabs > spaces", "🎉", "coffee?", "hmm"];
 const PIZZA_CHAT = ["🍕", "nom", "pizza!", "🍕", "best day", "nom nom"];
@@ -37,6 +36,8 @@ const PICTURES = [["pic-boat", "devvi", "frame"], ["pic-cat"], ["pic-rocket", "L
 const WALL_FURNITURE = ["bookshelf", "fishtank", "claw", "vending", "fridge", "arcade", "lemontree", "printer", "snackcart", "coatrack", "armchair", "globe", "bonsai", "teatable", "catbox", "palm"];
 const HANGING = ["hang-ivy", "hang-pink"];
 const COURIER = "courier";
+// The office's second pet; "<name>-l" is the other direction.
+const PET_ART = "i-capybara";
 // Boxes, in sprite px: how far above the floor a desk's box reaches, and an intern's box.
 const DESK_TOP = 96;
 const INTERN_W = 30, INTERN_H = 44;
@@ -85,13 +86,6 @@ const mugOf = (a) => {
 const descendants = (all, addr) =>
   all.filter((k) => k.parent === addr && k.state === "live").flatMap((k) => [k, ...descendants(all, k.address)]);
 
-function loadNumber(key) {
-  try { return Number(localStorage.getItem(key)) || null; } catch { return null; }
-}
-function saveNumber(key, n) {
-  try { localStorage.setItem(key, String(n)); } catch {}
-}
-
 export default class Office extends View {
   init(_props, cx) {
     this.size = { width: 1400, height: 250 };
@@ -111,9 +105,8 @@ export default class Office extends View {
     this.weather = null;
     this.started = false;
     this.cat = { goal: "sit", desk: null, since: Date.now() };
+    this.pet = { goal: "sit", x: null, since: Date.now() };
     this.now = new Date();
-    this.incident = loadNumber("office.incident") ?? Date.now();
-    saveNumber("office.incident", this.incident);
     // The Employee of the Month frame slides through its pictures; the timer only runs
     // while the strip is drawn, and re-registers with the mod on reload.
     this.slide = 0;
@@ -132,6 +125,7 @@ export default class Office extends View {
     });
     cx.timer.every(30000, (cx) => { this.now = new Date(); cx.notify(); });
     cx.timer.every(9000, (cx) => { if (this.wanderCat()) cx.notify(); });
+    cx.timer.every(7000, (cx) => { if (this.wanderPet()) cx.notify(); });
     if (WEATHER) {
       this.refreshWeather(cx);
       cx.timer.every(30 * 60 * 1000, (cx) => this.refreshWeather(cx));
@@ -193,7 +187,7 @@ export default class Office extends View {
     }
   }
 
-  // Since-when for idle and blocked, finishes for the pizza, and the incident sign.
+  // Since-when for idle and blocked, and finishes for the pizza.
   track(list, now, cx) {
     const changed = {};
     for (const s of spaces()) for (const t of s.tabs ?? []) changed[t.id] = t.changed_at;
@@ -211,10 +205,6 @@ export default class Office extends View {
       this.party = { start: now };
       this.finishes = [];
       cx.timer.after(PARTY_LENGTH + 50, (cx) => { this.party = null; cx.notify(); });
-    }
-    if (list.some((a) => a.status === "blocked") && now - this.incident > 60000) {
-      this.incident = now;
-      saveNumber("office.incident", now);
     }
   }
 
@@ -278,6 +268,15 @@ export default class Office extends View {
       const span = g.couchX + A.w("couch-lavender") - g.x0;
       this.cat = { goal: "sit", desk: null, x: Math.round(g.x0 + Math.random() * span), since: Date.now() };
     }
+    return true;
+  }
+
+  // The capybara keeps to the floor: picks a new spot between the desks and the couch.
+  wanderPet() {
+    const g = this.g;
+    if (!g) return false;
+    const span = g.couchX + A.w("couch-lavender") - g.x0;
+    this.pet = { goal: "sit", x: Math.round(g.x0 + Math.random() * span), since: Date.now() };
     return true;
   }
 
@@ -368,6 +367,7 @@ export default class Office extends View {
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
         ...this.room(W, H, g, sky(hour), list, all, now, when),
+        ...(when === "winter" && this.incidentX != null ? [A.still("cabinet", this.incidentX + 60 - 19.5 * g.S, g.floorY - 12 * g.S)] : []),
         ...row(true),
         ...row(false),
         ...this.lounge(g, pizzaHere, when),
@@ -377,6 +377,7 @@ export default class Office extends View {
         ...this.leavers(g, now),
         ...(party ? [this.courier(party, counter, courierTrip, g, now, cx)] : []),
         this.kitty(g, cx),
+        this.petView(g, cx),
         ...(dark ? this.night(W, H, g, byDesk, deskCount, when) : []),
         ...(alarmed.length ? D.alarm(W, H, g.deskPos(this.desk[alarmed[0].address]).x + (A.DESK.x + 30) * S) : []),
         ...(hovered && this.at[hovered.address] ? [this.thought(hovered, this.at[hovered.address], g)] : []),
@@ -398,9 +399,9 @@ export default class Office extends View {
     for (let i = 0, y = wallBottom; y < H; i++, y += 14)
       for (let x = (i % 2) * 60 + 20; x < W; x += 120) els.push(div().absolute().left(x).top(y).w(1).h(13).bg("#cb9c6c"));
 
-    // Along the wall. Over the room: windows and pictures, with the incident sign,
-    // Employee of the Month and the remote call in the first odd spots, and plants hanging
-    // between. Either side of the room, where the strip is wide: furniture and more windows.
+    // Along the wall. Over the room: windows and pictures, with Employee of the Month
+    // and the remote call in the first odd spots, and plants hanging between. Either side
+    // of the room, where the strip is wide: furniture and more windows.
     const winH = Math.max(36, Math.min(96, rail - 44));
     const weather = this.weather ?? (when === "winter" ? "snow" : null);
     const turns = new Map(all.map((t) => [t.address, t.turn ?? 0]));
@@ -409,9 +410,8 @@ export default class Office extends View {
       address: a.address, pane: a.pane, who: this.who[a.address], machine: a.address.split("/")[0],
       name: a.space_name, status: a.status, title: a.title || a.tab_name || a.space_name,
     }));
-    const blockedNow = list.some((a) => a.status === "blocked");
     const specials = [
-      (x) => D.incidentSign(x + 12, 16, winH, Math.floor((now - this.incident) / DAY), blockedNow),
+      () => null, // the incident sign slot, kept empty so the portrait stays put
       (x) => D.portrait(x + 18, 10, winH + 6, star && (turns.get(star.address) ?? 0) > 0
         ? { who: this.who[star.address], name: star.space_name } : null, this.slide, this.prevSlide, this.slideFade),
       ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
@@ -420,7 +420,7 @@ export default class Office extends View {
     const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
-    let pictures = 0, windows = 0;
+    let pictures = 0, windows = 0, incidentX = null;
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
       const hit = busy.find(([a, b]) => x + 120 > a && x < b);
       if (hit) { x = hit[1]; continue; }
@@ -438,7 +438,12 @@ export default class Office extends View {
         continue;
       }
       if (x + 120 > W - 8) break;
-      if (k % 2 === 1 && specials.length) els.push(specials.shift()(x));
+      if (k % 2 === 1 && specials.length) {
+        const special = specials.shift();
+        if (incidentX == null) incidentX = x;
+        const el = special(x);
+        if (el != null) els.push(el);
+      }
       else if (k % 5 === 4) {
         const pic = PICTURES[pictures++ % PICTURES.length];
         els.push(D.picture(x + 60 - A.w(pic[0]) / 2, 22, pic));
@@ -450,6 +455,7 @@ export default class Office extends View {
       // Past the room's right edge the wall packs tight again.
       x = x + 220 > g.end - 60 ? Math.max(x + 136, g.end + 12) : x + 220;
     }
+    this.incidentX = incidentX;
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
     els.push(D.clock(clockX, 16, clock(this.now)));
@@ -487,7 +493,7 @@ export default class Office extends View {
       ...(at.lamp == null ? [] : [A.still("floorlamp", at.lamp, f)]),
       ...(at.tree == null ? [] : [A.still("cattree", at.tree, f), A.still("t-catbowl", at.tree - 6 * S, f + 5 * S), A.still("t-yarn", at.tree + 30 * S, f + 6 * S)]),
       A.still("monstera", at.plantR, f),
-      when === "winter" ? A.still("xmastree", at.plantL - 5 * S, f) : A.still("fig", at.plantL, f),
+      A.still("fig", at.plantL, f),
     ];
     if (when === "halloween") els.push(
       A.still("pumpkin", at.plantL + 14 * S, f + 4 * S), A.still("pumpkin", at.plantR - 16 * S, f + 4 * S),
@@ -778,6 +784,22 @@ export default class Office extends View {
       .child(A.kitty((walking ? "walk" : onDesk ? "sleep" : "sit") + side))
       .when(onDesk && !walking, (el) => el.child(div().absolute().left((A.CAT_W / 2 + 12) * S).top(0).text_size(9).font_bold()
         .text_color("#8b78d6").frames(["z", "zz", "zzz", ""], 800)));
+  }
+
+  // The capybara wanders the floor, hopping slightly while it walks (the sprite has no walk frames).
+  petView(g, cx) {
+    const S = g.S;
+    const c = this.pet;
+    const [w, h] = A.SIZE[PET_ART];
+    const x = c.x ?? g.couchX - 30 * S;
+    const at = this.walk("pet", `pet-${c.since}`, x, g.floorY + 2 * S, CAT_SPEED, cx);
+    const walking = Date.now() < at.until;
+    if (walking) at.face = Math.sign(at.x - at.fromX) || 1;
+    const side = (at.face ?? 1) < 0 ? "-l" : "";
+    return div().id("capybara").absolute().left(at.x - (w / 2) * S).top(at.y - h * S).w(w * S).h(h * S)
+      .transition("left", { duration: at.dur, easing: "ease-in-out" })
+      .transition("top", { duration: at.dur, easing: "ease-in-out" })
+      .child(A.still(`${PET_ART}${side}`, 0, h * S).when(walking, (el) => el.loop("top", { from: 0, to: -3 * S, period: 360, easing: "ease-in-out" })));
   }
 
   // After dark: the room dims, the floor lamp is on, and busy screens glow.
