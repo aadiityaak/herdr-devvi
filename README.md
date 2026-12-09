@@ -27,6 +27,7 @@ mods/company-music/          MusicBox player and bottom-bar controls
 mods/file-icons/             file tree with Material icons
 mods/office/                 the office strip
 themes/pixel-hq.json         Catppuccin Mocha palette named pixel-hq
+themes/LICENSE-catppuccin-MIT.txt
 backgrounds/wall-dim50.jpg   the dimmed wall behind the work area
 keys.json                    layout:herdr-devvi keys (ctrl-shift-i)
 preview.png                  gallery preview
@@ -37,9 +38,17 @@ RECIPE.md                    the build brief
 
 Replace `layouts/herdr-devvi.json`, `layouts/herdr-devvi.png`, `themes/pixel-hq.json`, `backgrounds/wall-dim50.jpg`, and the files under the same `mods/` folders. Merge `keys.json` under `layout:herdr-devvi`; do not replace the person's other keys. If a mod was renamed on first install, keep that name and update the layout references instead of creating a duplicate.
 
-## Attribution
+## Credits
 
-The office mod is based on [DustyPolk/herdr-office](https://github.com/DustyPolk/herdr-office), MIT. The file icons are from Material Icon Theme; see `mods/file-icons/LICENSE-material-icon-theme.txt`.
+- **Herdr** — the app, layout format and `hc` runtime this is built for: [herdr.dev](https://herdr.dev).
+- **pixel-hq theme** — the palette is [Catppuccin Mocha](https://github.com/catppuccin/catppuccin) (MIT). The `pixel-hq` name and the pixel chrome around it are local to this layout.
+- **office mod** — based on [DustyPolk/herdr-office](https://github.com/DustyPolk/herdr-office) (MIT); the license is kept in `mods/office/LICENSE`. Its pixel-art sprites were made with [PixelLab](https://pixellab.ai).
+- **file-icons** — [Material Icon Theme](https://github.com/material-extensions/vscode-material-icon-theme) by Material Extensions (MIT); see `mods/file-icons/LICENSE-material-icon-theme.txt`.
+- **JetBrains Mono** — used for the mono chrome by the mods; [JetBrains Mono](https://www.jetbrains.com/lp/mono/) is licensed under the SIL Open Font License. It is not bundled, so install it if you want the intended look.
+- **MusicBox** — `company-music`/`player.py` uses [yt-dlp](https://github.com/yt-dlp/yt-dlp), [FFmpeg](https://ffmpeg.org) (`ffplay`) or [mpv](https://mpv.io) when you play a stream; keep their notices if you redistribute a bundle.
+- **Project art** — the `company-*` mods, `devvi-status`, `company-music`, the layout, the Herdr Coding logo, the pixel-room wallpaper (`backgrounds/wall*.jpg`), the Employee of the Month portraits and the devvi picture are part of this project. The old `simon-lee-*` Unsplash files are not used by `herdr-devvi`.
+
+If you reuse an asset, keep its upstream license and notice.
 
 ---
 

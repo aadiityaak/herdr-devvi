@@ -65,7 +65,7 @@ https://github.com/aadiityaak/herdr-devvi
 - **file-icons** is a fork of the shipped `files` mod; it will not inherit future `files` improvements automatically. The icon set is large; the tree caps at 500 entries.
 - **Theme/background** are not optional: `themes/pixel-hq.json` and `backgrounds/wall-dim50.jpg` must be copied or the layout falls back to a missing-preview/theme look.
 - **Updates**: replace the layout, theme, background and the same mod files; merge `keys.json` under `layout:herdr-devvi`; keep any renamed folders. Do not replace the person's whole `keys.json`.
-- **Licences**: office is based on DustyPolk/herdr-office (MIT); file-icons carries its Material Icon Theme licence. Keep both notices when redistributing.
+- **Licences**: office is based on DustyPolk/herdr-office (MIT); file-icons carries its Material Icon Theme licence; the `pixel-hq` palette follows Catppuccin Mocha (MIT, `themes/LICENSE-catppuccin-MIT.txt`); JetBrains Mono is SIL OFL and is not bundled. Keep the notices when redistributing.
 
 ## Done when
 
