@@ -153,6 +153,8 @@ mod with local edits checked in. Copying the folder as-is reproduces them:
 - `decor.js` → `portrait()` adds a light CRT/pixel glitch: three shifted,
   clipped image bands drift by a pixel, plus a faint scanline grid. Tune it
   with `GLITCH_ALPHA` / `SCAN_ALPHA`; set either to `0` to turn that part off.
+  When the slide changes, the previous picture fades out over 480 ms
+  (`prevSlide` / `slideFade` in `main.js`), so the new one dissolves in.
 - `assets/pic-boat.png` (112×92) replaces the shipped "SHIP IT" art; the
   first wall picture is `["pic-boat", "devvi", "frame"]` in `main.js`, and
   `decor.js` → `picture()` gives it the soft pastel-blue mat (`#cfe6f7`)

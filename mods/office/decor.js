@@ -142,10 +142,14 @@ const SCAN_ALPHA = 0.11;
 
 // A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
-export function portrait(x, y, h, who, slide = 0) {
+export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false) {
   const winW = 60;
   const winH = Math.max(40, Math.min(80, h - 8));
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
+  const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;
+  const priorArt = priorSlide != null
+    ? portraitSlides[((priorSlide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length]
+    : null;
   const s = ((slide % 4) + 4) % 4;
   // Three horizontal bands show the same picture shifted by a pixel or two; each
   // band is clipped, and the image inside drifts one pixel so the distortion breathes.
@@ -166,6 +170,8 @@ export function portrait(x, y, h, who, slide = 0) {
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
         .child(image(art).absolute().left(0).top(0).w(winW).h(winH))
+        .when(Boolean(priorArt), el => el.child(image(priorArt).id("eotm-prev").absolute().left(0).top(0).w(winW).h(winH)
+          .opacity(fade ? 1 : 0).transition("opacity", { duration: 480, easing: "ease-out" })))
         .children(bands)
         .children(scanlines))
       .child(A.still("t-star", winW + 8 - A.w("t-star") + 5, A.h("t-star") - 6)));
