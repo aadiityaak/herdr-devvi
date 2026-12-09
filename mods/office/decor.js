@@ -67,6 +67,11 @@ function weatherIn(kind, w, h) {
   return [];
 }
 
+// A light CRT/pixel glitch for the portrait and the ship-it picture: shifted scan
+// bands + a faint scanline grid. Set either alpha to 0 to turn that part off.
+const GLITCH_ALPHA = 0.42;
+const SCAN_ALPHA = 0.11;
+
 // A framed picture, with a brass plate under it when it has something to say.
 // `style` "frame" wraps the art in a soft pastel-blue frame and border.
 export function picture(x, y, [name, caption, style]) {
@@ -75,10 +80,26 @@ export function picture(x, y, [name, caption, style]) {
   const pad = framed ? 3 : 0;
   const bd = framed ? 2 : 0;
   const W = w + 2 * (pad + bd), H = h + 2 * (pad + bd);
+  const glitch = name === "pic-boat";
+  const band = (top, height, dx) => div().absolute().left(0).top(top).w(w).h(height).overflow_hidden()
+    .child(A.still(name, dx, h - top).opacity(GLITCH_ALPHA)
+      .loop("left", { from: dx, to: dx + 1, period: 900 + top * 20 }));
+  const bands = glitch && GLITCH_ALPHA > 0 ? [
+    band(Math.round(h * 0.18), 3, 2),
+    band(Math.round(h * 0.52), 2, -1),
+    band(Math.round(h * 0.78), 4, 1),
+  ] : [];
+  const scanlines = glitch && SCAN_ALPHA > 0
+    ? Array.from({ length: Math.floor(h / 4) }, (_, i) =>
+        div().absolute().left(0).top(i * 4).w(w).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
+    : [];
   return div().absolute().left(x - pad - bd).top(y - pad - bd).w(W).flex().flex_col().items_center()
     .child(div().relative().w(W).h(H)
       .when(framed, (el) => el.rounded(3).bg("#cfe6f7").border_2().border_color("#aecbe4").overflow_hidden())
-      .child(A.still(name, pad, pad + h)))
+      .child(A.still(name, pad, pad + h))
+      .when(glitch, el => el.child(div().absolute().left(pad).top(pad).w(w).h(h).overflow_hidden()
+        .children(bands)
+        .children(scanlines))))
     .when(Boolean(caption), (el) => el.child(div().mt(3).px(4).py(1).rounded(3).bg("#f6d98a").border_1().border_color("#d9b45a")
       .flex().flex_col().items_center().text_size(7).font_bold().text_color("#6b4a1e").whitespace_nowrap()
       .children(caption.split("\n").map((l) => div().child(l)))));
@@ -134,11 +155,6 @@ export const portraitSlides = [
   "mods/office/assets/eotm-3.png",
   "mods/office/assets/eotm-4.png",
 ];
-
-// A light CRT/pixel glitch over the portrait: three shifted scan bands, a faint
-// scanline grid and a per-slide offset. Set GLITCH_ALPHA to 0 to turn it off.
-const GLITCH_ALPHA = 0.42;
-const SCAN_ALPHA = 0.11;
 
 // A gold-framed portrait of the busiest agent, hung tall: the art fills the frame, the name
 // is a tooltip (no caption line, so the picture gets the height).
