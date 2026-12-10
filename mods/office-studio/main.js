@@ -379,7 +379,11 @@ export default class Office extends View {
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
         ...this.room(W, H, g, sky(hour), list, all, now, when, here),
-        ...(this.incidentX != null ? this.studio(this.incidentX + 2 * g.S, g.wallBase + 2 * g.S, g, list.some((a) => a.status === "working"), list.some((a) => a.status === "done")) : []),
+        ...(this.incidentX != null ? this.studio(this.incidentX + 2 * g.S, g.wallBase + 2 * g.S, g, {
+          working: list.some((a) => a.status === "working"),
+          done: list.some((a) => a.status === "done"),
+          blocked: list.some((a) => a.status === "blocked"),
+        }) : []),
         ...row(true),
         ...row(false),
         ...this.lounge(g, pizzaHere, when),
@@ -439,12 +443,13 @@ export default class Office extends View {
     const space = spaces().find((sp) => sp.active);
     const tone = MARK[(shared("space.colors") ?? {})[space?.id]] ?? null;
     this.paper = tone ? tint(tone, 0.74) : "#f2ece0";
+    const takes = list.filter((a) => a.status === "done").length;
     // The second window on the wall is a rolling backdrop instead of glass.
     const pane = (px) => {
       if (!backdropDone && windows === 1) {
         backdropDone = true;
         windows++;
-        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60, this.paper);
+        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60, this.paper, takes);
       }
       return [D.windowPane(px, 18, 120, winH, s, weather, windows++)];
     };
@@ -532,7 +537,8 @@ export default class Office extends View {
   // dark frame with the studio sign, a key and a fill softbox, a boom light, an umbrella
   // on a stand, the camera on its tripod, a second tripod, a stool and a spare roll.
   // The heads glow warm, and the REC light pulses while an agent works.
-  studio(x, base, g, working, done) {
+  studio(x, base, g, state) {
+    const { working = false, done = false, blocked = false } = state ?? {};
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
     const head = (dx, dy, w, h) => [
@@ -560,11 +566,14 @@ export default class Office extends View {
       div().absolute().left(x + 14 * S).top(base - 50 * S).w(24 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#f7f4ec").child("FOTO STUDIO")),
-      // the REC light, red while an agent works
+      // the REC light: red while an agent works, flashing faster when one is blocked
       div().absolute().left(x + 39 * S).top(base - 50 * S).w(13 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(8).text_color(working ? "#ff6b6b" : "#8b8794").child("REC")
-          .when(working, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 900 }))),
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(8).text_color(blocked ? "#ff3b3b" : working ? "#ff6b6b" : "#8b8794").child(blocked ? "STOP" : "REC")
+          .when(blocked || working, (el) => el.loop("opacity", { from: 0.3, to: 1, period: blocked ? 420 : 900 }))),
+      // the sweep washes red when an agent is blocked
+      ...(blocked ? [R(10, 6, 40, 42, "#ff3b3b").opacity(0.12)
+        .loop("opacity", { from: 0.04, to: 0.2, period: 520 })] : []),
       // key softbox, left
       R(0, 0, 1.5, 36, "#8d8a80"), ...halo(-1, 36, 9, 8), ...head(-1, 36, 9, 8),
       R(6, 28, 9, 5, "#ffd766").opacity(0.10), R(12, 22, 11, 4, "#ffd766").opacity(0.06),
@@ -581,6 +590,13 @@ export default class Office extends View {
       R(34, 0, 1, 16, "#8d8a80"),
       div().absolute().left(x + 25 * S).top(base - 33.5 * S).size(18 * S).rounded_full().bg("#ffcf4d").opacity(0.10),
       div().absolute().left(x + 28.5 * S).top(base - 30 * S).size(11 * S).rounded_full().border_4().border_color("#ffe9a8"),
+      // the preview monitor on its stand: NO SIGNAL until somebody works
+      R(62, 0, 1, 20, "#8d8a80"),
+      div().absolute().left(x + 56 * S).top(base - 32 * S).w(15 * S).h(10 * S).bg("#1b1a20")
+        .border_1().border_color("#3c3a44").flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(6)
+          .text_color(working ? "#8fce8b" : blocked ? "#ff6b6b" : "#8b8794")
+          .child(working ? "LIVE" : blocked ? "ALERT" : "NO SIG")),
       // the prints from the last sitting, pinned by the set
       ...(done ? [0, 1].map((k) => div().absolute().left(x + (56 + k * 8) * S).top(base - (45 + k * 2) * S)
         .w(7 * S).h(9 * S).bg("#fbf8f0").border_1().border_color("#d9d2c2")
@@ -596,7 +612,7 @@ export default class Office extends View {
 
   // A rolling backdrop where a window would be: paper on a tube, hung from two stands,
   // with the boom light's pool on it, a sweep onto the floor and gaffer tape marks.
-  backdrop(x, y, w, h, bottom, paper = "#f2ece0") {
+  backdrop(x, y, w, h, bottom, paper = "#f2ece0", takes = 0) {
     const tube = "#9a9488", steel = "#8d8a80", foot = "#6f6c64";
     const drop = Math.max(24, bottom - y - 30);
     const edge = shade(paper, 0.08), curl = shade(paper, 0.13);
@@ -629,10 +645,13 @@ export default class Office extends View {
       div().absolute().left(x + w - 12).top(y + 2).w(4).h(12).bg(foot),
       div().absolute().left(x + 30).top(y + 10).w(5).h(5).bg("#4a4356"),
       div().absolute().left(x + w - 35).top(y + 10).w(5).h(5).bg("#4a4356"),
-      // the plate on the tube
-      div().absolute().left(x + w / 2 - 20).top(y + 3).w(40).h(9).bg("#1b1a20")
+      // the plates on the tube: the room, and how many takes are in
+      div().absolute().left(x + w / 2 - 12).top(y + 3).w(42).h(9).bg("#1b1a20")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#f7f4ec").child("STUDIO A")),
+      div().absolute().left(x + w / 2 - 44).top(y + 3).w(30).h(9).bg("#1b1a20")
+        .border_1().border_color("#3c3a44").flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#ffd766").child(`TAKE ${Math.max(1, takes)}`)),
       // the stands and their feet
       div().absolute().left(x + 9).top(y + 6).w(3).h(drop + 14).bg(steel),
       div().absolute().left(x + w - 12).top(y + 6).w(3).h(drop + 14).bg(steel),
