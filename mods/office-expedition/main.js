@@ -34,7 +34,9 @@ const CONFETTI = ["#e05252", "#e0b43d", "#58b368", "#3d8be0", "#9b6bdc", "#e05c8
 // Pictures on the wall; some have something to say.
 const PICTURES = [["pic-boat", "devvi", "frame"], ["pic-cat"], ["pic-rocket", "LGTM"], ["pic-rainbow"], ["pic-heart", "BE KIND TO\nYOUR AGENTS"], ["pic-sun"], ["pic-duck", "push --force?\nno."], ["pic-pizza"]];
 // What fills the wall either side of the room when the strip is wide, in this order.
-const WALL_FURNITURE = ["bookshelf", "fishtank", "claw", "vending", "fridge", "arcade", "lemontree", "printer", "snackcart", "coatrack", "armchair", "globe", "bonsai", "teatable", "catbox", "palm"];
+const WALL_FURNITURE = ["pallet", "belt", "drums", "ladder", "sacks", "crates"];
+// Widths, in art units, of the depot props this scene draws itself.
+const PROP_W = { pallet: 24, belt: 32, drums: 20, ladder: 12, sacks: 26, crates: 26 };
 const HANGING = ["hang-ivy", "hang-pink"];
 const COURIER = "courier";
 // The office's second pet; "<name>-l" is the other direction.
@@ -431,9 +433,11 @@ export default class Office extends View {
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
     let pictures = 0, windows = 0, incidentX = null, sign = true;
-    // The leftmost window is the D&V Express sign.
+    // The leftmost window is the D&V Express sign; the second is a loading bay door.
+    let bays = 0;
     const pane = (x) => {
       if (sign) { sign = false; return this.logo(x, 18, 120, winH); }
+      if (bays === 0) { bays++; return this.bay(x, 18, 120, winH); }
       return [D.windowPane(x, 18, 120, winH, s, weather, windows++)];
     };
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
@@ -443,9 +447,11 @@ export default class Office extends View {
       if (outside) {
         // furniture, window, furniture, window…
         const name = side++ % 2 === 0 ? furniture[0] : null;
-        if (name && (x + A.w(name) < g.start - 8 || x > g.end + 8) && x + A.w(name) < W - 8) {
-          els.push(D.against(furniture.shift(), x, base));
-          x += A.w(name) + 16;
+        const pw = name ? (PROP_W[name] ?? A.w(name)) * S : 0;
+        if (name && (x + pw < g.start - 8 || x > g.end + 8) && x + pw < W - 8) {
+          furniture.shift();
+          els.push(...(PROP_W[name] ? this.prop(name, x, base, g) : [D.against(name, x, base)]));
+          x += pw + 16;
         } else if (x + 120 < W - 8) {
           els.push(...pane(x));
           x += 136;
@@ -496,7 +502,11 @@ export default class Office extends View {
     // inside the desk zone, under the EKSPEDISI board.
     const dockW = 56 * S;
     const dockAt = incidentX != null ? incidentX + 2 * S : Math.max(12, g.x0 - dockW - 10 * S);
-    els.push(...this.dock(dockAt, base, g));
+    els.push(...this.dock(dockAt, base, g, {
+      working: list.some((a) => a.status === "working"),
+      done: list.some((a) => a.status === "done"),
+      blocked: list.some((a) => a.status === "blocked"),
+    }));
     return els;
   }
 
@@ -542,9 +552,73 @@ export default class Office extends View {
     return els;
   }
 
+  // Wall-side depot props, drawn from boxes and bands: pallets, a running belt, drums,
+  // a ladder, sacks and crates. Each stands on the wall base where the shop had furniture.
+  prop(kind, x, base, g) {
+    const S = g.S;
+    const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
+    const carton = (dx, dy, w, h, fill = "#c99a6a", edge = "#8b6339") => [
+      R(dx, dy, w, h, edge), R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
+      R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
+    ];
+    if (kind === "pallet") return [
+      R(0, 0, 22, 2, "#8a6a45"),
+      ...carton(1, 2, 10, 9), ...carton(12, 2, 9, 8), ...carton(3, 11, 9, 8), ...carton(12, 10, 8, 9),
+    ];
+    if (kind === "belt") {
+      const from = x + 4 * S, to = x + 27 * S;
+      const parcel = (dx, period, tone) => div().absolute().left(x + dx * S).top(base - 12 * S)
+        .w(7 * S).h(5 * S).bg(tone).loop("left", { from, to, period, easing: "linear" });
+      return [
+        R(2, 0, 1.5, 6, "#6b6a76"), R(28, 0, 1.5, 6, "#6b6a76"),
+        R(0, 6, 32, 4, "#4c4b57"), R(0, 6, 32, 0.8, "#6d6c7a"),
+        ...[0, 1, 2, 3, 4, 5].map((k) => R(2 + k * 5, 6.6, 3, 1.2, "#82818f")),
+        parcel(4, 5200, "#c99a6a"), parcel(14, 6800, "#b98b5e"), parcel(24, 7600, "#d3a878"),
+      ];
+    }
+    if (kind === "drums") return [
+      div().absolute().left(x).top(base - 14 * S).w(9 * S).h(14 * S).rounded(3).bg("#3f6fa8"),
+      div().absolute().left(x + 10.5 * S).top(base - 12 * S).w(9 * S).h(12 * S).rounded(3).bg("#4a7fb8"),
+      R(0.5, 10, 8, 1.5, "#2f5c8e"), R(11, 8, 8, 1.5, "#3a6ea6"),
+    ];
+    if (kind === "ladder") return [
+      R(0, 0, 1.5, 30, "#a49c8e"), R(9, 0, 1.5, 30, "#a49c8e"),
+      ...Array.from({ length: 7 }, (_, k) => R(1.5, 3 + k * 4, 7.5, 1, "#a49c8e")),
+    ];
+    if (kind === "sacks") return [[0, 0, 10, 9], [11, 0, 9, 8], [4, 9, 9, 8]].flatMap(([dx, dy, w, h]) => [
+      div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).rounded(4).bg("#cbbfa2"),
+      div().absolute().left(x + (dx + 1) * S).top(base - (dy + h - 1) * S).w((w - 2) * S).h(1 * S).bg("#b6a988"),
+    ]);
+    return [
+      R(0, 0, 12, 10, "#8b6339"), R(0.5, 0.5, 11, 9, "#b98b5e"),
+      R(13, 0, 12, 10, "#8b6339"), R(13.5, 0.5, 11, 9, "#c99a6a"),
+      R(2, 10, 11, 9, "#8b6339"), R(2.5, 10.5, 10, 8, "#d3a878"),
+    ];
+  }
+
+  // A loading bay in place of a window: a roller door with hazard chevrons at its foot,
+  // and parcels riding a short belt out of it.
+  bay(x, y, w, h) {
+    const slats = Math.max(3, Math.floor((h - 12) / 8));
+    const from = x + w / 2 - 18, to = x + w / 2 + 18;
+    const parcel = (tone, period) => div().absolute().left(from).top(y + h - 27).w(10).h(6).bg(tone)
+      .loop("left", { from, to, period, easing: "linear" });
+    return [
+      div().absolute().left(x).top(y).w(w).h(h).bg("#6f6c64"),
+      div().absolute().left(x + 3).top(y + 3).w(w - 6).h(h - 6).bg("#a49c8e"),
+      ...Array.from({ length: slats }, (_, k) => div().absolute().left(x + 5).top(y + 6 + k * 8).w(w - 10).h(5).bg("#b9b2a6")),
+      ...Array.from({ length: 6 }, (_, k) => div().absolute().left(x + 6 + k * 9).top(y + h - 14).w(6).h(6).bg(k % 2 ? "#e2b23a" : "#2c2a30")),
+      div().absolute().left(x + w / 2 - 10).top(y + h - 24).w(20).h(3).bg("#5c574e"),
+      // the belt and its parcels
+      div().absolute().left(from - 2).top(y + h - 20).w(40).h(4).bg("#4c4b57"),
+      div().absolute().left(from - 2).top(y + h - 20).w(40).h(1).bg("#6d6c7a"),
+      parcel("#c99a6a", 5200), parcel("#b98b5e", 6800), parcel("#d3a878", 7600),
+    ];
+  }
+
   // The loading dock on the wall base: a pallet of cartons, a parcel rack under a red
-  // EKSPEDISI board, and taped boxes on every shelf.
-  dock(x, base, g) {
+  // EKSPEDISI board that follows the agents, and taped boxes on every shelf.
+  dock(x, base, g, st = {}) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
     // A taped carton: dark edge, kraft face, tape down the middle.
@@ -573,10 +647,17 @@ export default class Office extends View {
       ...carton(39, 21, 13, 13, "#b98b5e"),
       ...carton(25, 39, 13, 11, "#d3a878"),
       ...carton(39, 39, 13, 12, "#c99a6a"),
-      // the board over the rack
-      div().absolute().left(x + 22 * S).top(base - 66 * S).w(34 * S).h(7 * S).bg("#c14343")
+      // the board over the rack: it follows the agents, and fills while one works
+      div().absolute().left(x + 22 * S).top(base - 66 * S).w(34 * S).h(7 * S).bg(st?.blocked ? "#a82f2f" : "#c14343")
         .border_1().border_color("#8f2f2f").flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#fff3e6").child("EKSPEDISI")),
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#fff3e6")
+          .child(st?.blocked ? "HOLD!" : st?.working ? "LOADING" : st?.done ? "SHIPPED" : "EKSPEDISI")
+          .when(Boolean(st?.blocked || st?.working), (el) => el.loop("opacity", { from: 0.45, to: 1, period: st?.blocked ? 450 : 1100 }))),
+      ...(st?.working ? [
+        div().absolute().left(x + 24 * S).top(base - 61 * S).w(28 * S).h(2).bg("#5c574e"),
+        div().absolute().left(x + 24 * S).top(base - 61 * S).h(2).bg("#ffd766")
+          .loop("width", { from: 2 * S, to: 28 * S, period: 2600 }),
+      ] : []),
     ];
   }
 
