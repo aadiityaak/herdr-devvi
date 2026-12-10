@@ -173,8 +173,9 @@ export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false
         div().absolute().left(0).top(i * 4).w(winW).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
     : [];
   return div().absolute().left(x - 6).top(y).w(96)
-    .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#f3cd6a")
+    .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#22222a")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
+      .child(div().absolute().left(3).top(3).w(winW + 2).h(winH + 2).rounded(2).bg("#c14343"))
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
         .child(image(art).absolute().left(0).top(0).w(winW).h(winH))
         .when(Boolean(priorArt), el => el.child(image(priorArt).id("eotm-prev").absolute().left(0).top(0).w(winW).h(winH)
