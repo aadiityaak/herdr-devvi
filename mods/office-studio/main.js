@@ -118,9 +118,11 @@ export default class Office extends View {
     this.prevSlide = null;
     this.slideFade = false;
     // A photo burst: the room flashes three times when an agent finishes.
-    this.flashStart = -1e9;
+    this.flashFrom = -1e9;
+    this.flashTo = -1e9;
+    this.idleFlashAt = 0;
     this.doneSeen = 0;
-    cx.timer.every(70, (cx) => { if (Date.now() - this.flashStart < 1700) cx.notify(); });
+    cx.timer.every(70, (cx) => { if (Date.now() < this.flashTo) cx.notify(); });
     cx.timer.every(PORTRAIT_SLIDE_MS, (cx) => {
       const prev = this.slide;
       this.prevSlide = prev;
@@ -290,9 +292,12 @@ export default class Office extends View {
   }
 
   // Three quick flashes over 1.5 s, then dark again: the studio's camera firing.
+  // A burst is a window [flashFrom, flashTo]: 1.5 s for three frames after a finish,
+  // or 500 ms for the lone test shot the studio fires when nothing is going on.
   flashes() {
-    const el = Date.now() - (this.flashStart ?? -1e9);
-    if (el < 0 || el > 1500) return 0;
+    const now = Date.now();
+    if (now < this.flashFrom || now > this.flashTo) return 0;
+    const el = now - this.flashFrom;
     return el % 500 < 150 ? 0.5 - (el % 500) / 150 * 0.25 : 0;
   }
 
@@ -382,8 +387,15 @@ export default class Office extends View {
 
     const hour = this.now.getHours();
     const doneNow = list.filter((a) => a.status === "done").length;
-    if (doneNow > (this.doneSeen ?? 0)) this.flashStart = now;
+    if (doneNow > (this.doneSeen ?? 0)) { this.flashFrom = now; this.flashTo = now + 1500; }
     this.doneSeen = doneNow;
+    // Idle studio: a test shot every dozen seconds or so, so the set keeps living.
+    const busy = list.some((a) => a.status === "working" || a.status === "blocked");
+    if (!busy && now > this.flashTo && now - Math.max(this.flashFrom, this.idleFlashAt) > 12000) {
+      this.flashFrom = now;
+      this.flashTo = now + 500;
+      this.idleFlashAt = now;
+    }
     const dark = lightsDown(hour);
     const when = season(this.now);
     const hovered = here.find((a) => a.address === this.hovered);
