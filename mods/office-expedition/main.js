@@ -430,7 +430,7 @@ export default class Office extends View {
     let racks = 0;
     const pane = (x) => {
       if (sign) { sign = false; return this.logo(x, 18, 120, winH); }
-      if (racks++ % 2 === 0 && x + 34 * S + 8 < W - 8) return this.rack(x + 12, base, g);
+      if (racks++ % 2 === 0 && x + 70 * S + 8 < W - 8) return this.rack(x + 2, base, g);
       return [D.windowPane(x, 18, 120, winH, s, weather, windows++)];
     };
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
@@ -439,9 +439,9 @@ export default class Office extends View {
       const outside = x + 120 < g.start - 8 || x > g.end + 8;
       if (outside) {
         // a rack outside the desks, then a window…
-        if (side++ % 2 === 0 && x + 34 * S < W - 8) {
+        if (side++ % 2 === 0 && x + 70 * S < W - 8) {
           els.push(...this.rack(x, base, g));
-          x += 34 * S + 16;
+          x += 70 * S + 16;
         } else if (x + 120 < W - 8) {
           els.push(...pane(x));
           x += 136;
@@ -544,6 +544,7 @@ export default class Office extends View {
 
   // A parcel rack against the wall: steel posts, four shelves of taped cartons, and an
   // aisle plate on top. These stand where the shop had its furniture.
+  // A parcel rack against the wall: two bays of shelves with taped cartons, plated A1 and A2.
   rack(x, base, g) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
@@ -551,63 +552,20 @@ export default class Office extends View {
       R(dx, dy, w, h, edge), R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
       R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
     ];
-    return [
-      R(0, 0, 3, 56, "#a49c8e"), R(31, 0, 3, 56, "#a49c8e"), R(0, 56, 34, 1.5, "#8b8478"),
+    const bay = (dx, plate) => [
+      R(dx, 0, 3, 56, "#a49c8e"), R(dx + 31, 0, 3, 56, "#a49c8e"), R(dx, 56, 34, 1.5, "#8b8478"),
       ...[2, 15, 28, 41].flatMap((dy) => [
-        R(3, dy, 28, 1, "#a49c8e"),
-        ...carton(4, dy + 1, 13, 12, "#b98b5e"),
-        ...carton(18, dy + 1, 12, 12, "#c99a6a"),
+        R(dx + 3, dy, 28, 1, "#a49c8e"),
+        ...carton(dx + 4, dy + 1, 13, 12, "#b98b5e"),
+        ...carton(dx + 18, dy + 1, 12, 12, "#c99a6a"),
       ]),
-      div().absolute().left(x + 8 * S).top(base - 62 * S).w(18 * S).h(5 * S).bg("#1b1a20")
+      div().absolute().left(x + (dx + 8) * S).top(base - 62 * S).w(18 * S).h(5 * S).bg("#1b1a20")
         .flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#e2b23a").child("A1")),
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#e2b23a").child(plate)),
     ];
+    return [...bay(0, "A1"), ...bay(36, "A2")];
   }
 
-  // A parcel rack against the wall: steel posts, four shelves of taped cartons, and an
-  // aisle plate on top. These stand where the shop had its furniture.
-  rack(x, base, g) {
-    const S = g.S;
-    const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
-    const carton = (dx, dy, w, h, fill = "#c99a6a", edge = "#8b6339") => [
-      R(dx, dy, w, h, edge), R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
-      R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
-    ];
-    return [
-      R(0, 0, 3, 56, "#a49c8e"), R(31, 0, 3, 56, "#a49c8e"), R(0, 56, 34, 1.5, "#8b8478"),
-      ...[2, 15, 28, 41].flatMap((dy) => [
-        R(3, dy, 28, 1, "#a49c8e"),
-        ...carton(4, dy + 1, 13, 12, "#b98b5e"),
-        ...carton(18, dy + 1, 12, 12, "#c99a6a"),
-      ]),
-      div().absolute().left(x + 8 * S).top(base - 62 * S).w(18 * S).h(5 * S).bg("#1b1a20")
-        .flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#e2b23a").child("A1")),
-    ];
-  }
-
-  // A loading bay in place of a window: a roller door with hazard chevrons at its foot,
-  // and parcels riding a short belt out of it.
-  bay(x, y, w, h) {
-    const slats = Math.max(3, Math.floor((h - 12) / 8));
-    const from = x + w / 2 - 18, to = x + w / 2 + 18;
-    const parcel = (tone, period) => div().absolute().left(from).top(y + h - 27).w(10).h(6).bg(tone)
-      .loop("left", { from, to, period, easing: "linear" });
-    return [
-      div().absolute().left(x).top(y).w(w).h(h).bg("#6f6c64"),
-      div().absolute().left(x + 3).top(y + 3).w(w - 6).h(h - 6).bg("#a49c8e"),
-      ...Array.from({ length: slats }, (_, k) => div().absolute().left(x + 5).top(y + 6 + k * 8).w(w - 10).h(5).bg("#b9b2a6")),
-      ...Array.from({ length: 6 }, (_, k) => div().absolute().left(x + 6 + k * 9).top(y + h - 14).w(6).h(6).bg(k % 2 ? "#e2b23a" : "#2c2a30")),
-      div().absolute().left(x + w / 2 - 10).top(y + h - 24).w(20).h(3).bg("#5c574e"),
-      // the belt and its parcels
-      div().absolute().left(from - 2).top(y + h - 20).w(40).h(4).bg("#4c4b57"),
-      div().absolute().left(from - 2).top(y + h - 20).w(40).h(1).bg("#6d6c7a"),
-      parcel("#c99a6a", 5200), parcel("#b98b5e", 6800), parcel("#d3a878", 7600),
-    ];
-  }
-
-  // The loading dock on the wall base: a pallet of cartons, a parcel rack under a red
-  // EKSPEDISI board that follows the agents, and taped boxes on every shelf.
   dock(x, base, g, st = {}) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
