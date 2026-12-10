@@ -594,30 +594,50 @@ export default class Office extends View {
     ];
   }
 
-  // A rolling backdrop where a window would be: paper on a tube, hung from two stands.
+  // A rolling backdrop where a window would be: paper on a tube, hung from two stands,
+  // with the boom light's pool on it, a sweep onto the floor and gaffer tape marks.
   backdrop(x, y, w, h, bottom, paper = "#f2ece0") {
     const tube = "#9a9488", steel = "#8d8a80", foot = "#6f6c64";
     const drop = Math.max(24, bottom - y - 30);
     const edge = shade(paper, 0.08), curl = shade(paper, 0.13);
+    // A wire of test prints, pinned across the paper.
+    const print = (dx) => div().absolute().left(x + dx).top(y + 22).w(12).h(14).bg("#fbf8f0")
+      .border_1().border_color("#d9d2c2")
+      .child(div().absolute().left(1).top(1).w(10).h(9).bg(shade(this.paper ?? paper, 0.06)));
     return [
       // the paper, falling to the wall base, shaded at its edges
       div().absolute().left(x + 20).top(y + 14).w(w - 40).h(drop).bg(paper),
       div().absolute().left(x + 20).top(y + 14).w(3).h(drop).bg(edge),
       div().absolute().left(x + w - 23).top(y + 14).w(3).h(drop).bg(edge),
-      // its curled end
+      // the boom light's pool, two soft ellipses
+      div().absolute().left(x + 34).top(y + 22).w(w - 68).h(64).rounded_full().bg("#ffe9a8").opacity(0.16),
+      div().absolute().left(x + 40).top(y + 30).w(w - 80).h(46).rounded_full().bg("#fff3c9").opacity(0.24),
+      // its curled end, and the sweep onto the floor
       div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(5).bg(curl),
       div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(1).bg(tint(paper, 0.5)),
-      // the tube it rolls on, with end caps
+      div().absolute().left(x + 20).top(y + drop + 16).w(w - 40).h(7).bg(paper),
+      div().absolute().left(x + 20).top(y + drop + 16).w(w - 40).h(2).bg(shade(paper, 0.04)),
+      div().absolute().left(x + 20).top(y + drop + 22).w(w - 40).h(2).bg(shade(paper, 0.11)),
+      // the wire of prints across the paper
+      div().absolute().left(x + 28).top(y + 24).w(w - 56).h(1).bg("#8b8794").opacity(0.45),
+      print(34), print(58), print(82),
+      // the tube it rolls on, with end caps and a clamp either side
       div().absolute().left(x + 8).top(y + 2).w(w - 16).h(12).bg(tube),
       div().absolute().left(x + 8).top(y + 2).w(w - 16).h(2).bg("#c3bdae"),
       div().absolute().left(x + 8).top(y + 11).w(w - 16).h(3).bg("#7d786d"),
       div().absolute().left(x + 8).top(y + 2).w(4).h(12).bg(foot),
       div().absolute().left(x + w - 12).top(y + 2).w(4).h(12).bg(foot),
+      div().absolute().left(x + 30).top(y + 10).w(5).h(5).bg("#4a4356"),
+      div().absolute().left(x + w - 35).top(y + 10).w(5).h(5).bg("#4a4356"),
+      // the plate on the tube
+      div().absolute().left(x + w / 2 - 20).top(y + 3).w(40).h(9).bg("#1b1a20")
+        .border_1().border_color("#3c3a44").flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#f7f4ec").child("STUDIO A")),
       // the stands and their feet
       div().absolute().left(x + 9).top(y + 6).w(3).h(drop + 14).bg(steel),
       div().absolute().left(x + w - 12).top(y + 6).w(3).h(drop + 14).bg(steel),
-      div().absolute().left(x).top(y + drop + 16).w(17).h(3).bg(foot),
-      div().absolute().left(x + w - 17).top(y + drop + 16).w(17).h(3).bg(foot),
+      div().absolute().left(x).top(y + drop + 24).w(17).h(3).bg(foot),
+      div().absolute().left(x + w - 17).top(y + drop + 24).w(17).h(3).bg(foot),
     ];
   }
 
