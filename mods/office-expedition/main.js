@@ -606,9 +606,9 @@ export default class Office extends View {
       div().absolute().left(x).top(y).w(w).h(h).bg("#5c574e").rounded(9),
       div().absolute().left(x + 2).top(y + 2).w(w - 4).h(h - 4).bg("#3c3a44").rounded(8),
       div().absolute().left(x + B).top(y + B).w(w - B * 2).h(h - B * 2).bg("#121116").rounded(6)
-        .child(div().absolute().left(0).right(0).top(5).flex().justify_center()
+        .child(div().absolute().left(0).right(0).top(1).flex().justify_center()
           .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)))
-        .child(div().absolute().left(3).right(3).bottom(5).h(13).overflow_hidden().bg("#1b1a20").rounded(3)
+        .child(div().absolute().left(3).right(3).bottom(4).h(12).overflow_hidden().bg("#1b1a20").rounded(3)
           .child(div().absolute().left(2).top(1).w(260).flex().items_center()
             .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
               .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
