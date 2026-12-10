@@ -151,7 +151,7 @@ export const portraitSlides = [
 export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false) {
   // The pictures are 240x320 (3:4). Keep the inner frame that shape so the art is not
   // squashed: take the tallest height the wall allows, then derive the width from it.
-  const winH = Math.max(36, Math.min(72, h - 8));
+  const winH = Math.max(48, Math.min(96, h + 6));
   const winW = Math.round(winH * 3 / 4);
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
   const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;
@@ -173,7 +173,7 @@ export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false
     ? Array.from({ length: Math.floor(winH / 4) }, (_, i) =>
         div().absolute().left(0).top(i * 4).w(winW).h(1).bg("#0b122a").opacity(SCAN_ALPHA))
     : [];
-  return div().absolute().left(x - 6).top(y).w(96)
+  return div().absolute().left(x - 6).top(y).w(winW + 40)
     .child(div().relative().w(winW + 8).h(winH + 8).rounded(3).bg("#d17a97")
       .tooltip(who ? `Employee of the Month · ${who.name}` : "Employee of the Month")
       .child(div().absolute().left(4).top(4).w(winW).h(winH).rounded(3).overflow_hidden().bg("#bfe6f7")
