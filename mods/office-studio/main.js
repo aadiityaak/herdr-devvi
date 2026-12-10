@@ -586,8 +586,13 @@ export default class Office extends View {
       R(10, 42, 40, 4, "#e8e2d4"),
       // the warm wash the lights throw on the paper
       R(12, 6, 36, 36, "#ffd766").opacity(0.09),
-      // the burst lights the sweep while it fires
+      // the burst lights the sweep while it fires, and the lamp throws a halo
       ...(flash > 0 ? [R(8, 4, 44, 46, "#ffffff").opacity(flash)] : []),
+      ...(flash > 0 ? [
+        div().absolute().left(x + 47 * S - 42).top(base - 27 * S - 42).size(84).rounded_full().bg("#fff2c2").opacity(flash * 0.5),
+        div().absolute().left(x + 47 * S - 23).top(base - 27 * S - 23).size(46).rounded_full().bg("#fffdf2").opacity(flash * 0.95),
+        div().absolute().left(x + 47 * S - 9).top(base - 27 * S - 9).size(18).rounded_full().bg("#ffffff").opacity(Math.min(1, flash * 2)),
+      ] : []),
       // the sign on the frame
       div().absolute().left(x + 14 * S).top(base - 50 * S).w(24 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
