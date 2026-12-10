@@ -614,17 +614,33 @@ export default class Spaces extends View {
     const K = 2; // drawn at 2x so the pixel room reads on a small sidebar
     const R = (x, y, w, h, c) => div().absolute().left(x * K).top(y * K).w(w * K).h(h * K).bg(c);
     const W = 34; // room columns: 34 * K + 4 = 72 px wide
+    // The card mirrors the shop floor's scene: boutique mannequins, or the depot's rack.
+    const depot = (find(layout(), "office-strip")?.active ?? "") === "office-pane-cargo";
+    const staff = [0, 1, 2].flatMap((k) => {
+      const a = crew[k]; if (!a) return [];
+      const name = ["p-berry", "p-mochi", "p-jazz"][k];
+      return [image(`mods/office-devvi/assets/${name}.png`).absolute().left((18 + k * 4.5) * K).top(15 * K).w(7 * K).h(14 * K)];
+    });
+    const art = depot ? [
+      // a parcel rack under a red EKSPEDISI sign, and a pallet of cartons
+      R(0, 2, 2, 24, "#a49c8e"), R(13, 2, 2, 24, "#a49c8e"),
+      R(2, 9, 11, 1, "#a49c8e"), R(2, 17, 11, 1, "#a49c8e"),
+      R(2, 10, 5, 6, "#c99a6a"), R(8, 10, 5, 6, "#b98b5e"),
+      R(2, 18, 6, 6, "#d3a878"), R(9, 18, 4, 6, "#c99a6a"),
+      R(1, 4, 12, 3, "#c14343"),
+      R(16, 0, 16, 1.5, "#8a6a45"),
+      R(17, 1.5, 7, 8, "#c99a6a"), R(25, 1.5, 6, 6, "#b98b5e"), R(18, 9.5, 6, 6, "#d3a878"),
+      ...staff,
+    ] : [
+      image("mods/office-devvi/assets/cabinet.png").absolute().left(6 * K).top(2 * K).w(20 * K).h(27 * K),
+      image("mods/office-devvi/assets/manekin-2.png").absolute().left(-6 * K).top(2 * K).w(20 * K).h(27 * K),
+      ...staff,
+      R(20, 25, 14, 1, "#c99a86"), R(20, 26, 14, 3, "#8a5a3f"), R(20, 26, 14, 1, "#a8764f"),
+    ];
     const room = div().relative().w(W * K).h(30 * K).flex_none().overflow_hidden()
       .child(R(0, 0, W, 16, crew.length ? "#2a2f52" : "#20243d")).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, "#ffffff22"))
-      .child(R(0, 16, W, 14, "#242843")).child(R(0, 16, W, 2, "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
-      .child(image("mods/office-devvi/assets/cabinet.png").absolute().left(6 * K).top(2 * K).w(20 * K).h(27 * K))
-      .child(image("mods/office-devvi/assets/manekin-2.png").absolute().left(-6 * K).top(2 * K).w(20 * K).h(27 * K))
-      .children([0, 1, 2].flatMap((k) => {
-        const a = crew[k]; if (!a) return [];
-        const name = ["p-berry", "p-mochi", "p-jazz"][k];
-        return [image(`mods/office-devvi/assets/${name}.png`).absolute().left((18 + k * 4.5) * K).top(15 * K).w(7 * K).h(14 * K)];
-      }))
-      .child(R(20, 25, 14, 1, "#c99a86")).child(R(20, 26, 14, 3, "#8a5a3f")).child(R(20, 26, 14, 1, "#a8764f"));
+      .child(R(0, 16, W, 14, depot ? "#22252b" : "#242843")).child(R(0, 16, W, 2, depot ? "#14161a" : "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
+      .children(art);
     // The room sits in a thin notched frame in the space's own color.
     const TW = W * K + 4, TH = 30 * K + 4;
     const tile = div().relative().w(TW).h(TH).flex_none().children(pix(soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
