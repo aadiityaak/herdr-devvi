@@ -11,7 +11,7 @@ https://github.com/aadiityaak/herdr-devvi
 ## What you see
 
 - **Sidebar**, 364 px (`min` 44, `max` 480), background `#181825`, border `#313244`, no radius.
-  - **Brand**, 46 px: logo, `DEVVI SHOP` over `Kantor Marketing`, keyboard/search, and the sidebar button.
+  - **Brand**, 46 px: logo, `DEVVI INC` over `Kantor Marketing`, keyboard/search, and the sidebar button. Devvi Inc is the house: the shop floor radars pick one of its three scenes (boutique, depot, studio).
   - **Spaces**, weight 1: one section per machine line, 30 px headers and 68 px space cards (tabs belong to the tab bar, not under a card). A card has a 72×64 mini room in the space colour that mirrors the office scene: in the boutique the mannequin and cabinet hug its left edge, in the depot a parcel rack with a red `EKSPEDISI` bar and a pallet of cartons stand there, in the studio a paper sweep with a camera on its tripod — up to three staff sprites stand 9 px apart in front — plus the name, branch/ahead/behind, and status chips (`2 sewing`, `1 needs you`, `1 sold`, `2 break`). A machine line ends in a dashed **new station** stop.
   - **Footer**, 62 px: Settings and Add machine.
   - Folded, the sidebar is a 44 px rail: a centered sidebar button, a new-space plus, one 26 px letter tile per machine group, and 26 px program tiles per space. The rail uses the most urgent agent's program icon, falls back to the pane's terminal icon, and shows a 5 px status dot. Tooltips carry the space name, agent count, machine and fold hint.
