@@ -31,12 +31,6 @@ const CHAT = ["…", "☕", "lgtm", "standup?", "🍩", "ship it", "nice", "brb"
 const PIZZA_CHAT = ["🍕", "nom", "pizza!", "🍕", "best day", "nom nom"];
 const CODE = ["#7fd1b9", "#f2b866", "#9aa8ff", "#e88fb0"];
 const CONFETTI = ["#e05252", "#e0b43d", "#58b368", "#3d8be0", "#9b6bdc", "#e05c8c"];
-// Pictures on the wall; some have something to say.
-const PICTURES = [["pic-boat", "devvi", "frame"], ["pic-cat"], ["pic-rocket", "LGTM"], ["pic-rainbow"], ["pic-heart", "BE KIND TO\nYOUR AGENTS"], ["pic-sun"], ["pic-duck", "push --force?\nno."], ["pic-pizza"]];
-// What fills the wall either side of the room when the strip is wide, in this order.
-const WALL_FURNITURE = ["pallet", "belt", "drums", "ladder", "sacks", "crates"];
-// Widths, in art units, of the depot props this scene draws itself.
-const PROP_W = { pallet: 24, belt: 32, drums: 20, ladder: 12, sacks: 26, crates: 26 };
 const HANGING = ["hang-ivy", "hang-pink"];
 const COURIER = "courier";
 // The office's second pet; "<name>-l" is the other direction.
@@ -409,9 +403,9 @@ export default class Office extends View {
     for (let i = 0, y = wallBottom; y < H; i++, y += 14)
       for (let x = (i % 2) * 60 + 20; x < W; x += 120) els.push(div().absolute().left(x).top(y).w(1).h(13).bg("#bdb8ab"));
 
-    // Along the wall. Over the room: windows and pictures, with Employee of the Month
-    // and the remote call in the first odd spots, and plants hanging between. Either side
-    // of the room, where the strip is wide: furniture and more windows.
+    // Along the wall: the D&V sign, the loading bay, parcel racks and a few windows, with
+    // Employee of the Month and the remote call in the first odd spots and plants between.
+    // Either side of the room, where the strip is wide: racks and more windows.
     const winH = Math.max(36, Math.min(96, rail - 44));
     const weather = this.weather ?? (when === "winter" ? "snow" : null);
     const turns = new Map(all.map((t) => [t.address, t.turn ?? 0]));
@@ -430,14 +424,14 @@ export default class Office extends View {
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;
     const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
-    const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
-    let pictures = 0, windows = 0, incidentX = null, sign = true;
-    // The leftmost window is the D&V Express sign; the second is a loading bay door.
-    let bays = 0;
+    let windows = 0, incidentX = null, sign = true;
+    // The leftmost slot is the D&V Express sign, the next a loading bay, then racks and windows.
+    let bays = 0, racks = 0;
     const pane = (x) => {
       if (sign) { sign = false; return this.logo(x, 18, 120, winH); }
       if (bays === 0) { bays++; return this.bay(x, 18, 120, winH); }
+      if (racks++ % 3 !== 2 && x + 34 * S + 8 < W - 8) return this.rack(x + 12, base, g);
       return [D.windowPane(x, 18, 120, winH, s, weather, windows++)];
     };
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
@@ -445,13 +439,10 @@ export default class Office extends View {
       if (hit) { x = hit[1]; continue; }
       const outside = x + 120 < g.start - 8 || x > g.end + 8;
       if (outside) {
-        // furniture, window, furniture, window…
-        const name = side++ % 2 === 0 ? furniture[0] : null;
-        const pw = name ? (PROP_W[name] ?? A.w(name)) * S : 0;
-        if (name && (x + pw < g.start - 8 || x > g.end + 8) && x + pw < W - 8) {
-          furniture.shift();
-          els.push(...(PROP_W[name] ? this.prop(name, x, base, g) : [D.against(name, x, base)]));
-          x += pw + 16;
+        // a rack outside the desks, then a window…
+        if (side++ % 2 === 0 && x + 34 * S < W - 8) {
+          els.push(...this.rack(x, base, g));
+          x += 34 * S + 16;
         } else if (x + 120 < W - 8) {
           els.push(...pane(x));
           x += 136;
@@ -466,8 +457,8 @@ export default class Office extends View {
         if (el != null) els.push(el);
       }
       else if (k % 5 === 4) {
-        const pic = PICTURES[pictures++ % PICTURES.length];
-        els.push(D.picture(x + 60 - A.w(pic[0]) / 2, 22, pic));
+        // The picture slots are racks too: this is a depot, not a gallery.
+        els.push(...this.rack(x, base, g));
       } else els.push(...pane(x));
       const gap = x + 170;
       if (!busy.some(([a, b]) => gap + 30 > a && gap - 30 < b) && gap + 30 < g.end)
@@ -500,7 +491,7 @@ export default class Office extends View {
     if (when === "valentine") els.push(D.banner(W, rail - 30, "♥  HAPPY VALENTINE'S  ♥", "#f08fa8"));
     // The loading dock stands where the shop keeps its mannequins: the first wall bay
     // inside the desk zone, under the EKSPEDISI board.
-    const dockW = 56 * S;
+    const dockW = 88 * S;
     const dockAt = incidentX != null ? incidentX + 2 * S : Math.max(12, g.x0 - dockW - 10 * S);
     els.push(...this.dock(dockAt, base, g, {
       working: list.some((a) => a.status === "working"),
@@ -552,47 +543,25 @@ export default class Office extends View {
     return els;
   }
 
-  // Wall-side depot props, drawn from boxes and bands: pallets, a running belt, drums,
-  // a ladder, sacks and crates. Each stands on the wall base where the shop had furniture.
-  prop(kind, x, base, g) {
+  // A parcel rack against the wall: steel posts, four shelves of taped cartons, and an
+  // aisle plate on top. These stand where the shop had its furniture.
+  rack(x, base, g) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
     const carton = (dx, dy, w, h, fill = "#c99a6a", edge = "#8b6339") => [
       R(dx, dy, w, h, edge), R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
       R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
     ];
-    if (kind === "pallet") return [
-      R(0, 0, 22, 2, "#8a6a45"),
-      ...carton(1, 2, 10, 9), ...carton(12, 2, 9, 8), ...carton(3, 11, 9, 8), ...carton(12, 10, 8, 9),
-    ];
-    if (kind === "belt") {
-      const from = x + 4 * S, to = x + 27 * S;
-      const parcel = (dx, period, tone) => div().absolute().left(x + dx * S).top(base - 12 * S)
-        .w(7 * S).h(5 * S).bg(tone).loop("left", { from, to, period, easing: "linear" });
-      return [
-        R(2, 0, 1.5, 6, "#6b6a76"), R(28, 0, 1.5, 6, "#6b6a76"),
-        R(0, 6, 32, 4, "#4c4b57"), R(0, 6, 32, 0.8, "#6d6c7a"),
-        ...[0, 1, 2, 3, 4, 5].map((k) => R(2 + k * 5, 6.6, 3, 1.2, "#82818f")),
-        parcel(4, 5200, "#c99a6a"), parcel(14, 6800, "#b98b5e"), parcel(24, 7600, "#d3a878"),
-      ];
-    }
-    if (kind === "drums") return [
-      div().absolute().left(x).top(base - 14 * S).w(9 * S).h(14 * S).rounded(3).bg("#3f6fa8"),
-      div().absolute().left(x + 10.5 * S).top(base - 12 * S).w(9 * S).h(12 * S).rounded(3).bg("#4a7fb8"),
-      R(0.5, 10, 8, 1.5, "#2f5c8e"), R(11, 8, 8, 1.5, "#3a6ea6"),
-    ];
-    if (kind === "ladder") return [
-      R(0, 0, 1.5, 30, "#a49c8e"), R(9, 0, 1.5, 30, "#a49c8e"),
-      ...Array.from({ length: 7 }, (_, k) => R(1.5, 3 + k * 4, 7.5, 1, "#a49c8e")),
-    ];
-    if (kind === "sacks") return [[0, 0, 10, 9], [11, 0, 9, 8], [4, 9, 9, 8]].flatMap(([dx, dy, w, h]) => [
-      div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).rounded(4).bg("#cbbfa2"),
-      div().absolute().left(x + (dx + 1) * S).top(base - (dy + h - 1) * S).w((w - 2) * S).h(1 * S).bg("#b6a988"),
-    ]);
     return [
-      R(0, 0, 12, 10, "#8b6339"), R(0.5, 0.5, 11, 9, "#b98b5e"),
-      R(13, 0, 12, 10, "#8b6339"), R(13.5, 0.5, 11, 9, "#c99a6a"),
-      R(2, 10, 11, 9, "#8b6339"), R(2.5, 10.5, 10, 8, "#d3a878"),
+      R(0, 0, 3, 56, "#a49c8e"), R(31, 0, 3, 56, "#a49c8e"), R(0, 56, 34, 1.5, "#8b8478"),
+      ...[2, 15, 28, 41].flatMap((dy) => [
+        R(3, dy, 28, 1, "#a49c8e"),
+        ...carton(4, dy + 1, 13, 12, "#b98b5e"),
+        ...carton(18, dy + 1, 12, 12, "#c99a6a"),
+      ]),
+      div().absolute().left(x + 8 * S).top(base - 62 * S).w(18 * S).h(5 * S).bg("#1b1a20")
+        .flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#e2b23a").child("A1")),
     ];
   }
 
@@ -627,36 +596,40 @@ export default class Office extends View {
       R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
       R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
     ];
+    // One bay of shelves, two cartons each: steel posts, four shelf boards.
+    const rackBay = (dx) => [
+      R(dx, 0, 3, 56, "#a49c8e"), R(dx + 31, 0, 3, 56, "#a49c8e"),
+      R(dx, 56, 34, 1.5, "#8b8478"),
+      ...[2, 15, 28, 41].flatMap((dy) => [
+        R(dx + 3, dy, 28, 1, "#a49c8e"),
+        ...carton(dx + 4, dy + 1, 13, 12, "#b98b5e"),
+        ...carton(dx + 18, dy + 1, 12, 12, "#c99a6a"),
+      ]),
+    ];
     return [
-      // cartons on a pallet
-      R(0, 0, 20, 2, "#8a6a45"),
-      ...carton(1, 2, 10, 11, "#c99a6a"),
-      ...carton(12, 2, 8, 8, "#b98b5e"),
-      ...carton(2, 13, 9, 9, "#d3a878"),
-      ...carton(12, 11, 7, 9, "#c99a6a"),
-      // the rack
-      R(22, 0, 3, 58, "#a49c8e"),
-      R(53, 0, 3, 58, "#a49c8e"),
-      R(22, 58, 34, 1.5, "#8b8478"),
-      R(25, 2, 28, 1, "#a49c8e"),
-      R(25, 20, 28, 1, "#a49c8e"),
-      R(25, 38, 28, 1, "#a49c8e"),
-      ...carton(25, 3, 13, 12, "#b98b5e"),
-      ...carton(39, 3, 13, 9, "#c99a6a"),
-      ...carton(25, 21, 13, 9, "#c99a6a"),
-      ...carton(39, 21, 13, 13, "#b98b5e"),
-      ...carton(25, 39, 13, 11, "#d3a878"),
-      ...carton(39, 39, 13, 12, "#c99a6a"),
-      // the board over the rack: it follows the agents, and fills while one works
-      div().absolute().left(x + 22 * S).top(base - 66 * S).w(34 * S).h(7 * S).bg(st?.blocked ? "#a82f2f" : "#c14343")
+      ...rackBay(0), ...rackBay(36),
+      // a pallet of cartons at the right end
+      R(74, 0, 16, 2, "#8a6a45"),
+      ...carton(75, 2, 7, 8, "#c99a6a"),
+      ...carton(83, 2, 6, 6, "#b98b5e"),
+      ...carton(76, 10, 6, 6, "#d3a878"),
+      // aisle plates over each bay
+      div().absolute().left(x + 26 * S).top(base - 70 * S).w(16 * S).h(4 * S).bg("#1b1a20")
+        .flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(6).text_color("#e2b23a").child("A1")),
+      div().absolute().left(x + 62 * S).top(base - 70 * S).w(16 * S).h(4 * S).bg("#1b1a20")
+        .flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(6).text_color("#e2b23a").child("B1")),
+      // the board over both bays: it follows the agents, and fills while one works
+      div().absolute().left(x + 1 * S).top(base - 66 * S).w(72 * S).h(7 * S).bg(st?.blocked ? "#a82f2f" : "#c14343")
         .border_1().border_color("#8f2f2f").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#fff3e6")
           .child(st?.blocked ? "HOLD!" : st?.working ? "LOADING" : st?.done ? "SHIPPED" : "EKSPEDISI")
           .when(Boolean(st?.blocked || st?.working), (el) => el.loop("opacity", { from: 0.45, to: 1, period: st?.blocked ? 450 : 1100 }))),
       ...(st?.working ? [
-        div().absolute().left(x + 24 * S).top(base - 61 * S).w(28 * S).h(2).bg("#5c574e"),
-        div().absolute().left(x + 24 * S).top(base - 61 * S).h(2).bg("#ffd766")
-          .loop("width", { from: 2 * S, to: 28 * S, period: 2600 }),
+        div().absolute().left(x + 3 * S).top(base - 61 * S).w(68 * S).h(2).bg("#5c574e"),
+        div().absolute().left(x + 3 * S).top(base - 61 * S).h(2).bg("#ffd766")
+          .loop("width", { from: 2 * S, to: 68 * S, period: 2600 }),
       ] : []),
     ];
   }
