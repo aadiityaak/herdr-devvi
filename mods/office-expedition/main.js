@@ -367,7 +367,7 @@ export default class Office extends View {
     const hovered = here.find((a) => a.address === this.hovered);
     this.started = true;
 
-    return div().id("office-expedition").size_full().relative().overflow_hidden().bg("#e9e6dc")
+    return div().id("office-expedition").size_full().relative().overflow_hidden().bg("#f6f3ec")
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
         ...this.room(W, H, g, sky(hour), list, all, now, when, here),
@@ -392,16 +392,16 @@ export default class Office extends View {
     const { P, S, wallBottom, zoneX } = g;
     const rail = wallBottom - 9 * P;
     const els = [
-      div().absolute().left(0).top(rail).w(W).h(9 * P).bg("#e3ded2"),
-      div().absolute().left(0).top(rail - 3).w(W).h(3).bg("#d3cec2"),
-      div().absolute().left(0).top(wallBottom - 4).w(W).h(4).bg("#8d8a80"),
-      div().absolute().left(0).top(wallBottom).w(W).h(H - wallBottom).bg("#cdc8bb"),
+      div().absolute().left(0).top(rail).w(W).h(9 * P).bg("#f1eee6"),
+      div().absolute().left(0).top(rail - 3).w(W).h(3).bg("#e4e0d6"),
+      div().absolute().left(0).top(wallBottom - 4).w(W).h(4).bg("#b0aca2"),
+      div().absolute().left(0).top(wallBottom).w(W).h(H - wallBottom).bg("#e0dcd1"),
       div().absolute().left(0).top(wallBottom + 8).w(W).h(2).bg("#e2b23a"),
     ];
     for (let x = 14; x < W; x += 28) els.push(div().absolute().left(x).top(rail + 4).w(1).h(9 * P - 10).bg("#d9d4c8"));
-    for (let y = wallBottom + 12; y < H; y += 14) els.push(div().absolute().left(0).top(y).w(W).h(1).bg("#bdb8ab"));
+    for (let y = wallBottom + 12; y < H; y += 14) els.push(div().absolute().left(0).top(y).w(W).h(1).bg("#d5d0c4"));
     for (let i = 0, y = wallBottom; y < H; i++, y += 14)
-      for (let x = (i % 2) * 60 + 20; x < W; x += 120) els.push(div().absolute().left(x).top(y).w(1).h(13).bg("#bdb8ab"));
+      for (let x = (i % 2) * 60 + 20; x < W; x += 120) els.push(div().absolute().left(x).top(y).w(1).h(13).bg("#d5d0c4"));
 
     // Along the wall: the D&V sign, the loading bay, parcel racks and a few windows, with
     // Employee of the Month and the remote call in the first odd spots and plants between.
