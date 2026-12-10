@@ -375,7 +375,7 @@ export default class Office extends View {
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
         ...this.room(W, H, g, sky(hour), list, all, now, when, here),
-        ...(this.incidentX != null ? this.studio(this.incidentX + 2 * g.S, g.wallBase + 2 * g.S, g) : []),
+        ...(this.incidentX != null ? this.studio(this.incidentX + 2 * g.S, g.wallBase + 2 * g.S, g, list.some((a) => a.status === "working"), list.some((a) => a.status === "done")) : []),
         ...row(true),
         ...row(false),
         ...this.lounge(g, pizzaHere, when),
@@ -523,30 +523,47 @@ export default class Office extends View {
   // The photo set in the bay where the boutique keeps its mannequins: a paper sweep on a
   // dark frame with the studio sign, a key and a fill softbox, a boom light, an umbrella
   // on a stand, the camera on its tripod, a second tripod, a stool and a spare roll.
-  studio(x, base, g) {
+  // The heads glow warm, and the REC light pulses while an agent works.
+  studio(x, base, g, working, done) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
     const head = (dx, dy, w, h) => [
       R(dx, dy, w, h, "#5c574e"),
-      R(dx + 0.5, dy + 0.5, w - 1, h - 1, "#fff6cf"),
-      R(dx + 1, dy + 1, w - 2, h - 2, "#fffdf0"),
+      R(dx + 0.5, dy + 0.5, w - 1, h - 1, "#ffe9a8"),
+      R(dx + 1, dy + 1, w - 2, h - 2, "#fff8dd"),
     ];
-    const glow = (dx, dy, w, h) => R(dx, dy, w, h, "#fff6cf").opacity(0.2);
+    // Warm light spilling from a head: three rings of yellow at falling opacity.
+    const halo = (dx, dy, w, h) => [
+      R(dx - 4, dy - 4, w + 8, h + 8, "#ffcf4d").opacity(0.12),
+      R(dx - 2, dy - 2, w + 4, h + 4, "#ffd766").opacity(0.22),
+      R(dx - 1, dy - 1, w + 2, h + 2, "#ffe08a").opacity(0.34),
+    ];
     return [
       // the sweep on its dark frame
       R(8, 4, 44, 46, "#22222a"),
       R(10, 6, 40, 42, "#f7f4ec"),
       R(10, 42, 40, 4, "#e8e2d4"),
+      // the warm wash the lights throw on the paper
+      R(12, 6, 36, 36, "#ffd766").opacity(0.09),
+      // an agent just finished: the flash fires over the sweep
+      ...(done ? [R(10, 6, 40, 42, "#ffffff").opacity(0.16)
+        .loop("opacity", { from: 0.06, to: 0.3, period: 750 })] : []),
       // the sign on the frame
-      div().absolute().left(x + 14 * S).top(base - 50 * S).w(28 * S).h(6 * S).bg("#111014")
+      div().absolute().left(x + 14 * S).top(base - 50 * S).w(24 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#f7f4ec").child("FOTO STUDIO")),
+      // the REC light, red while an agent works
+      div().absolute().left(x + 39 * S).top(base - 50 * S).w(13 * S).h(6 * S).bg("#111014")
+        .border_1().border_color("#3c3a44").flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(8).text_color(working ? "#ff6b6b" : "#8b8794").child("REC")
+          .when(working, (el) => el.loop("opacity", { from: 0.35, to: 1, period: 900 }))),
       // key softbox, left
-      R(0, 0, 1.5, 36, "#8d8a80"), glow(-4, 32, 15, 16), ...head(-1, 36, 9, 8),
+      R(0, 0, 1.5, 36, "#8d8a80"), ...halo(-1, 36, 9, 8), ...head(-1, 36, 9, 8),
+      R(6, 28, 9, 5, "#ffd766").opacity(0.10), R(12, 22, 11, 4, "#ffd766").opacity(0.06),
       // fill softbox, right
-      R(72, 0, 1.5, 30, "#8d8a80"), glow(65, 26, 14, 15), ...head(68, 30, 8, 7),
+      R(72, 0, 1.5, 30, "#8d8a80"), ...halo(68, 30, 8, 7), ...head(68, 30, 8, 7),
       // a boom light over the sweep
-      R(58, 22, 12, 1.5, "#8d8a80"), glow(49, 10, 15, 15), ...head(52, 14, 9, 7), R(69, 0, 1.5, 30, "#8d8a80"),
+      R(58, 22, 12, 1.5, "#8d8a80"), ...halo(52, 14, 9, 7), ...head(52, 14, 9, 7), R(69, 0, 1.5, 30, "#8d8a80"),
       // an umbrella on a stand, back left
       R(4, 0, 1.5, 20, "#8d8a80"), R(1, 20, 8, 8, "#e8e2d4"), R(2, 21, 6, 6, "#f7f4ec"),
       // the camera on its tripod, ring light around the lens
@@ -554,9 +571,10 @@ export default class Office extends View {
       R(43, 24, 12, 8, "#2e2b36"), R(45, 25, 6, 6, "#3a3542"), R(46, 26, 4, 4, "#cfe6ff"),
       // a second tripod folded against the frame
       R(30, 0, 1, 14, "#4a4356"), R(32, 0, 1, 12, "#4a4356"), R(30, 12, 3, 1, "#4a4356"),
-      // a stool and a spare roll of paper
+      // a stool, a spare roll, and the sandbags holding the stands down
       R(38, 0, 1, 6, "#8d8a80"), R(35, 6, 7, 1.5, "#a89f92"),
       R(12, 0, 5, 6, "#e8e2d4"),
+      R(-1, 0, 4, 2.5, "#4a4356"), R(70, 0, 3, 2.5, "#4a4356"),
     ];
   }
 
