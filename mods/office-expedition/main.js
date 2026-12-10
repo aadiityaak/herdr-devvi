@@ -469,19 +469,8 @@ export default class Office extends View {
     this.incidentX = incidentX;
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
-    els.push(...this.truckClock(clockX - 16, 14, clock(this.now)));
-    const count = (st) => list.filter((a) => a.status === st).length;
-    const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
-    const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
-    els.push(D.whiteboard(zoneX, 14, [
-      ["#4a90e0", `WORKING  ${count("working")}`],
-      ["#4faa68", `DONE     ${count("done")}`],
-      ["#e86a6a", `BLOCKED  ${count("blocked")}`],
-      ["#9a93a8", `ON BREAK ${count("idle") - napping}`],
-      ["#8b78d6", `NAPPING  ${napping}`, napping > 0],
-      ["#e08a4f", `INTERNS  ${interns}`, interns > 0],
-      ["#e8604f", "PIZZA!!", Boolean(this.party)],
-    ]));
+    // No whiteboard in the depot: the clock gets the space instead.
+    els.push(...this.truckClock(clockX - 26, 8, clock(this.now)));
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));
@@ -611,12 +600,12 @@ export default class Office extends View {
 
   // The depot clock: a courier truck whose clock face keeps the time.
   truckClock(x, y, time) {
-    const w = 78, h = Math.round((w * 81) / 120);
+    const w = 138, h = Math.round((w * 81) / 120);
     return [
       image("mods/office-expedition/assets/clock-depot.png").absolute().left(x).top(y).w(w).h(h),
-      div().absolute().left(x + Math.round(w * 0.49) - 16).top(y + Math.round(h * 0.38) - 5)
-        .w(32).flex().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#3a3440").child(time)),
+      div().absolute().left(x + Math.round(w * 0.49) - 29).top(y + Math.round(h * 0.38) - 9)
+        .w(58).flex().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(14).text_color("#3a3440").child(time)),
     ];
   }
 
