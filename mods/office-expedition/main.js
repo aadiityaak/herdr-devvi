@@ -470,7 +470,7 @@ export default class Office extends View {
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
     // No whiteboard in the depot: the clock gets the space instead.
-    els.push(...this.boardClock(clockX - 30, 12, clock(this.now)));
+    els.push(...this.boardClock(clockX + 34, 12, clock(this.now)));
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));
@@ -600,17 +600,30 @@ export default class Office extends View {
 
   // The depot clock: a marquee board — amber digits over a scrolling strip.
   boardClock(x, y, time) {
-    const w = 138, h = 56;
+    const w = 138, h = 56, B = 4;
+    // A pixel frame: 4 px blocks round the edge, two tones, corners notched out.
+    const frame = [];
+    for (let bx = B; bx < w - B; bx += B) {
+      const tone = (bx / B) % 2 ? "#5c574e" : "#3c3a44";
+      frame.push(div().absolute().left(x + bx).top(y).w(B).h(B).bg(tone));
+      frame.push(div().absolute().left(x + bx).top(y + h - B).w(B).h(B).bg(tone));
+    }
+    for (let by = B; by < h - B; by += B) {
+      const tone = (by / B) % 2 ? "#3c3a44" : "#5c574e";
+      frame.push(div().absolute().left(x).top(y + by).w(B).h(B).bg(tone));
+      frame.push(div().absolute().left(x + w - B).top(y + by).w(B).h(B).bg(tone));
+    }
     return [
-      div().absolute().left(x).top(y).w(w).h(h).bg("#1b1a20")
-        .border_1().border_color("#3c3a44").rounded(3)
-        .child(div().absolute().left(0).right(0).top(7).flex().justify_center()
-          .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)))
-        .child(div().absolute().left(4).right(4).bottom(6).h(13).overflow_hidden().bg("#121116").rounded(2)
-          .child(div().absolute().left(2).top(1).w(260).flex().items_center()
-            .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
-              .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
-            .loop("left", { from: 2, to: -190, period: 9000, easing: "linear" }))),
+      div().absolute().left(x).top(y).w(w).h(h).bg("#121116"),
+      ...frame,
+      // the digits, then the strip that scrolls under them
+      div().absolute().left(x + B).top(y + 9).w(w - B * 2).flex().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)),
+      div().absolute().left(x + B + 2).top(y + h - 20).w(w - B * 2 - 4).h(13).overflow_hidden().bg("#1b1a20")
+        .child(div().absolute().left(2).top(1).w(260).flex().items_center()
+          .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
+            .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
+          .loop("left", { from: 2, to: -190, period: 9000, easing: "linear" })),
     ];
   }
 
