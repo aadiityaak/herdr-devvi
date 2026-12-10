@@ -430,7 +430,16 @@ export default class Office extends View {
     const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
-    let pictures = 0, windows = 0, incidentX = null;
+    let pictures = 0, windows = 0, incidentX = null, backdropDone = false;
+    // The second window on the wall is a rolling backdrop instead of glass.
+    const pane = (px) => {
+      if (!backdropDone && windows === 1) {
+        backdropDone = true;
+        windows++;
+        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60);
+      }
+      return [D.windowPane(px, 18, 120, winH, s, weather, windows++)];
+    };
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
       const hit = busy.find(([a, b]) => x + 120 > a && x < b);
       if (hit) { x = hit[1]; continue; }
@@ -442,7 +451,7 @@ export default class Office extends View {
           els.push(D.against(furniture.shift(), x, base));
           x += A.w(name) + 16;
         } else if (x + 120 < W - 8) {
-          els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
+          els.push(...pane(x));
           x += 136;
         } else break;
         continue;
@@ -457,7 +466,7 @@ export default class Office extends View {
       else if (k % 5 === 4) {
         const pic = PICTURES[pictures++ % PICTURES.length];
         els.push(D.picture(x + 60 - A.w(pic[0]) / 2, 22, pic));
-      } else els.push(D.windowPane(x, 18, 120, winH, s, weather, windows++));
+      } else els.push(...pane(x));
       const gap = x + 170;
       if (!busy.some(([a, b]) => gap + 30 > a && gap - 30 < b) && gap + 30 < g.end)
         els.push(D.hanging(HANGING[k % HANGING.length], gap - A.w(HANGING[k % HANGING.length]) / 2));
@@ -511,29 +520,69 @@ export default class Office extends View {
     return els;
   }
 
-  // The photo set in the bay where the boutique keeps its mannequins: a seamless paper
-  // sweep on a dark frame, a camera on a tripod, two softboxes and a stool.
+  // The photo set in the bay where the boutique keeps its mannequins: a paper sweep on a
+  // dark frame with the studio sign, a key and a fill softbox, a boom light, an umbrella
+  // on a stand, the camera on its tripod, a second tripod, a stool and a spare roll.
   studio(x, base, g) {
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
+    const head = (dx, dy, w, h) => [
+      R(dx, dy, w, h, "#5c574e"),
+      R(dx + 0.5, dy + 0.5, w - 1, h - 1, "#fff6cf"),
+      R(dx + 1, dy + 1, w - 2, h - 2, "#fffdf0"),
+    ];
+    const glow = (dx, dy, w, h) => R(dx, dy, w, h, "#fff6cf").opacity(0.2);
     return [
-      // the frame and the paper sweep it holds
-      R(2, 4, 44, 46, "#22222a"),
-      R(4, 6, 40, 42, "#f7f4ec"),
-      R(4, 42, 40, 4, "#e8e2d4"),
+      // the sweep on its dark frame
+      R(8, 4, 44, 46, "#22222a"),
+      R(10, 6, 40, 42, "#f7f4ec"),
+      R(10, 42, 40, 4, "#e8e2d4"),
       // the sign on the frame
-      div().absolute().left(x + 8 * S).top(base - 50 * S).w(28 * S).h(6 * S).bg("#111014")
+      div().absolute().left(x + 14 * S).top(base - 50 * S).w(28 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#f7f4ec").child("FOTO STUDIO")),
-      // softboxes on stands, either side of the sweep
-      R(0, 0, 1.5, 34, "#8d8a80"), R(-1, 34, 7, 7, "#fff6cf"), R(0.5, 35, 4, 5, "#fffdf0"),
-      R(54.5, 0, 1.5, 34, "#8d8a80"), R(51, 34, 8, 7, "#fff6cf"), R(52, 35, 4, 5, "#fffdf0"),
-      // the camera on its tripod, in front
-      R(48, 0, 1.5, 22, "#3a3542"), R(52, 0, 1.5, 18, "#3a3542"),
-      R(44, 22, 11, 8, "#2e2b36"), R(52, 24, 3, 5, "#7d97d8"), R(46, 30, 3, 1.5, "#4a4356"),
+      // key softbox, left
+      R(0, 0, 1.5, 36, "#8d8a80"), glow(-4, 32, 15, 16), ...head(-1, 36, 9, 8),
+      // fill softbox, right
+      R(72, 0, 1.5, 30, "#8d8a80"), glow(65, 26, 14, 15), ...head(68, 30, 8, 7),
+      // a boom light over the sweep
+      R(58, 22, 12, 1.5, "#8d8a80"), glow(49, 10, 15, 15), ...head(52, 14, 9, 7), R(69, 0, 1.5, 30, "#8d8a80"),
+      // an umbrella on a stand, back left
+      R(4, 0, 1.5, 20, "#8d8a80"), R(1, 20, 8, 8, "#e8e2d4"), R(2, 21, 6, 6, "#f7f4ec"),
+      // the camera on its tripod, ring light around the lens
+      R(46, 0, 1.5, 24, "#3a3542"), R(51, 0, 1.5, 20, "#3a3542"),
+      R(43, 24, 12, 8, "#2e2b36"), R(45, 25, 6, 6, "#3a3542"), R(46, 26, 4, 4, "#cfe6ff"),
+      // a second tripod folded against the frame
+      R(30, 0, 1, 14, "#4a4356"), R(32, 0, 1, 12, "#4a4356"), R(30, 12, 3, 1, "#4a4356"),
       // a stool and a spare roll of paper
       R(38, 0, 1, 6, "#8d8a80"), R(35, 6, 7, 1.5, "#a89f92"),
-      R(8, 0, 5, 6, "#e8e2d4"),
+      R(12, 0, 5, 6, "#e8e2d4"),
+    ];
+  }
+
+  // A rolling backdrop where a window would be: paper on a tube, hung from two stands.
+  backdrop(x, y, w, h, bottom) {
+    const tube = "#9a9488", steel = "#8d8a80", foot = "#6f6c64";
+    const drop = Math.max(24, bottom - y - 30);
+    return [
+      // the paper, falling to the wall base, shaded at its edges
+      div().absolute().left(x + 20).top(y + 14).w(w - 40).h(drop).bg("#f2ece0"),
+      div().absolute().left(x + 20).top(y + 14).w(3).h(drop).bg("#e2dbc9"),
+      div().absolute().left(x + w - 23).top(y + 14).w(3).h(drop).bg("#e2dbc9"),
+      // its curled end
+      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(5).bg("#e8e1cf"),
+      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(1).bg("#f7f2e7"),
+      // the tube it rolls on, with end caps
+      div().absolute().left(x + 8).top(y + 2).w(w - 16).h(12).bg(tube),
+      div().absolute().left(x + 8).top(y + 2).w(w - 16).h(2).bg("#c3bdae"),
+      div().absolute().left(x + 8).top(y + 11).w(w - 16).h(3).bg("#7d786d"),
+      div().absolute().left(x + 8).top(y + 2).w(4).h(12).bg(foot),
+      div().absolute().left(x + w - 12).top(y + 2).w(4).h(12).bg(foot),
+      // the stands and their feet
+      div().absolute().left(x + 9).top(y + 6).w(3).h(drop + 14).bg(steel),
+      div().absolute().left(x + w - 12).top(y + 6).w(3).h(drop + 14).bg(steel),
+      div().absolute().left(x).top(y + drop + 16).w(17).h(3).bg(foot),
+      div().absolute().left(x + w - 17).top(y + drop + 16).w(17).h(3).bg(foot),
     ];
   }
 
