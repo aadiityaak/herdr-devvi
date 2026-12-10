@@ -601,29 +601,18 @@ export default class Office extends View {
   // The depot clock: a marquee board — amber digits over a scrolling strip.
   boardClock(x, y, time) {
     const w = 138, h = 56, B = 4;
-    // A pixel frame: 4 px blocks round the edge, two tones, corners notched out.
-    const frame = [];
-    for (let bx = B; bx < w - B; bx += B) {
-      const tone = (bx / B) % 2 ? "#5c574e" : "#3c3a44";
-      frame.push(div().absolute().left(x + bx).top(y).w(B).h(B).bg(tone));
-      frame.push(div().absolute().left(x + bx).top(y + h - B).w(B).h(B).bg(tone));
-    }
-    for (let by = B; by < h - B; by += B) {
-      const tone = (by / B) % 2 ? "#3c3a44" : "#5c574e";
-      frame.push(div().absolute().left(x).top(y + by).w(B).h(B).bg(tone));
-      frame.push(div().absolute().left(x + w - B).top(y + by).w(B).h(B).bg(tone));
-    }
     return [
-      div().absolute().left(x).top(y).w(w).h(h).bg("#121116"),
-      ...frame,
-      // the digits, then the strip that scrolls under them
-      div().absolute().left(x + B).top(y + 9).w(w - B * 2).flex().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)),
-      div().absolute().left(x + B + 2).top(y + h - 20).w(w - B * 2 - 4).h(13).overflow_hidden().bg("#1b1a20")
-        .child(div().absolute().left(2).top(1).w(260).flex().items_center()
-          .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
-            .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
-          .loop("left", { from: 2, to: -190, period: 9000, easing: "linear" })),
+      // the frame: two rounded rings, light steel over dark, then the lit panel
+      div().absolute().left(x).top(y).w(w).h(h).bg("#5c574e").rounded(9),
+      div().absolute().left(x + 2).top(y + 2).w(w - 4).h(h - 4).bg("#3c3a44").rounded(8),
+      div().absolute().left(x + B).top(y + B).w(w - B * 2).h(h - B * 2).bg("#121116").rounded(6)
+        .child(div().absolute().left(0).right(0).top(5).flex().justify_center()
+          .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)))
+        .child(div().absolute().left(3).right(3).bottom(5).h(13).overflow_hidden().bg("#1b1a20").rounded(3)
+          .child(div().absolute().left(2).top(1).w(260).flex().items_center()
+            .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
+              .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
+            .loop("left", { from: 2, to: -190, period: 9000, easing: "linear" }))),
     ];
   }
 
