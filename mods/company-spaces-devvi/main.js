@@ -32,8 +32,6 @@ function place(s, ps) {
 }
 // A space is one floor: a small pixel room, the name, the branch and who is aboard, and a status dot.
 const CARD = 68;
-// Each of the space's sessions hangs under its card as one thin row on the same line.
-const TAB = 24;
 const rowHeight = ({ tree }) => (tree ? 28 : CARD);
 const RAIL_CELL = 32;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
@@ -91,20 +89,6 @@ const cornerCuts = (c = WALL.base) => [
 const seams = () => div().absolute().left(0).top(0).right(0).bottom(0).overflow_hidden()
   .children(Array.from({ length: 24 }, (_, i) => div().absolute().left(14 + i * 28).top(0).bottom(0).w(1).bg(WALL.seam)));
 
-// The same label the top tab bar gives a tab: a name you gave, else its agent's live
-// title (what it is doing), else its program.
-const cleanTitle = (s) => (s ?? "").replace(/^[^\p{L}\p{N}\p{Ps}\p{Pi}]+/u, "").replace(/^\[ [!.] \] /, "").trim();
-
-function tabLabel(tab, lead) {
-  const prog = lead?.program?.name;
-  const base = tab.named ? tab.name : prog ?? "Terminal";
-  if (!lead?.program?.agent) return base;
-  const live = cleanTitle(lead.title);
-  // cleanTitle() would strip a path's leading ~ or /: test the title with only its status glyph gone.
-  const path = /^[~/]|^[A-Za-z]:\\/.test((lead.title ?? "").replace(/^[^\p{L}\p{N}~/]+/u, ""));
-  const telling = live && live !== lead.terminal && live !== prog && !path && !live.includes("@") && live.toLowerCase() !== lead.program.key;
-  return (tab.name === prog || !tab.named) && telling ? live : base;
-}
 // A strong space color toned toward the layout's pale lavender, so frames and bars sit in the same soft palette.
 const soften = (c, k = 0.3) => {
   if (!/^#[0-9a-f]{6}$/i.test(c)) return c;
@@ -205,8 +189,6 @@ export default class Spaces extends View {
     this.renaming = null;
     this.renameError = null;
     this.lineNames = [];
-    // Spaces whose session list is folded away; every other station shows its sessions.
-    this.closed = new Set(JSON.parse(localStorage.getItem("spaces.closed") ?? "[]"));
     this.refreshMachines(cx);
     cx.timer.every(15000, cx => this.refreshMachines(cx));
     // Refresh only when the refs could have changed (see `due`).
@@ -631,20 +613,20 @@ export default class Spaces extends View {
     // The boutique card is composed from the office's pixel assets so it matches the shop.
     const K = 2; // drawn at 2x so the pixel room reads on a small sidebar
     const R = (x, y, w, h, c) => div().absolute().left(x * K).top(y * K).w(w * K).h(h * K).bg(c);
-    const room = div().relative().w(46 * K).h(30 * K).flex_none().overflow_hidden()
-      .child(R(0, 0, 46, 16, crew.length ? "#2a2f52" : "#20243d")).child(R(0, 0, 46, 3, soften(fill))).child(R(0, 3, 46, 1, "#ffffff22"))
-      .child(R(0, 16, 46, 14, "#242843")).child(R(0, 16, 46, 2, "#171a2c")).child(R(0, 28, 46, 1, "#1c1f36"))
-      .child(image("mods/office-devvi/assets/pic-heart.png").absolute().left(36 * K).top(1 * K).w(8 * K).h(8 * K))
-      .child(image("mods/office-devvi/assets/cabinet.png").absolute().left(12 * K).top(2 * K).w(20 * K).h(27 * K))
-      .child(image("mods/office-devvi/assets/manekin-2.png").absolute().left(0).top(2 * K).w(20 * K).h(27 * K))
+    const W = 34; // room columns: 34 * K + 4 = 72 px wide
+    const room = div().relative().w(W * K).h(30 * K).flex_none().overflow_hidden()
+      .child(R(0, 0, W, 16, crew.length ? "#2a2f52" : "#20243d")).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, "#ffffff22"))
+      .child(R(0, 16, W, 14, "#242843")).child(R(0, 16, W, 2, "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
+      .child(image("mods/office-devvi/assets/cabinet.png").absolute().left(6 * K).top(2 * K).w(20 * K).h(27 * K))
+      .child(image("mods/office-devvi/assets/manekin-2.png").absolute().left(-6 * K).top(2 * K).w(20 * K).h(27 * K))
       .children([0, 1, 2].flatMap((k) => {
         const a = crew[k]; if (!a) return [];
         const name = ["p-berry", "p-mochi", "p-jazz"][k];
-        return [image(`mods/office-devvi/assets/${name}.png`).absolute().left((25 + k * 7) * K).top(15 * K).w(7 * K).h(14 * K)];
+        return [image(`mods/office-devvi/assets/${name}.png`).absolute().left((18 + k * 4.5) * K).top(15 * K).w(7 * K).h(14 * K)];
       }))
-      .child(R(25, 25, 21, 1, "#c99a86")).child(R(25, 26, 21, 3, "#8a5a3f")).child(R(25, 26, 21, 1, "#a8764f"));
+      .child(R(20, 25, 14, 1, "#c99a86")).child(R(20, 26, 14, 3, "#8a5a3f")).child(R(20, 26, 14, 1, "#a8764f"));
     // The room sits in a thin notched frame in the space's own color.
-    const TW = 46 * K + 4, TH = 30 * K + 4;
+    const TW = W * K + 4, TH = 30 * K + 4;
     const tile = div().relative().w(TW).h(TH).flex_none().children(pix(soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
     const activeTab = (w.tabs ?? []).find((t) => t.active) ?? w.tabs?.[0];
     const ps = panes();
@@ -698,9 +680,6 @@ export default class Spaces extends View {
     const color = colors[w.id] ?? "ansi6";
     const fill = color.startsWith("#") ? color : (MARK[color] ?? t[color]);
     const cardH = rowHeight({ tree });
-    const sessions = tree ? [] : this.sessionsOf(w);
-    const openable = !tree && (w.tabs ?? []).filter((tab) => !tab.settled).length > 0;
-    const folded = this.closed.has(w.id);
     const card = h_flex()
       .relative()
       .id(`space-${w.id}`)
@@ -747,23 +726,7 @@ export default class Spaces extends View {
           .when(Boolean(tree), el => el.pl(4).child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg(INK.dim)))))
           .when(!tree, el => el.child(h_flex().size(18).flex_none().relative().children(pix(fill, 18, 18)).items_center().justify_center().child(div().relative().text_size(10.5).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?"))))
           .child(div().flex_shrink(0).max_w(150).truncate().text_color(INK.fg).child(w.name))
-          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())))
-      .when(openable, (el) => el.child(
-        div()
-          .id(`sessions-${w.id}`)
-          .flex_none()
-          .size(18)
-          .flex()
-          .items_center()
-          .justify_center()
-          .rounded(3)
-          .cursor_pointer()
-          .tooltip(folded ? "Show sessions" : "Hide sessions")
-          .hover((s) => s.bg(WALL.hover))
-          .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-          .on_click((_e, cx) => { cx.stop_propagation(); this.toggleSessions(w, cx); })
-          .child(svg(`mods/company-spaces-devvi/chevron-${folded ? "right" : "down"}.svg`).size(10).text_color(INK.dim)),
-      ));
+          .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())));
     return h_flex()
       .relative()
       .id(`space-row-${w.id}`)
@@ -771,7 +734,7 @@ export default class Spaces extends View {
       .flex_none()
       .items_start()
       .when(on, (el) => el.bg(WALL.selected).child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line)))
-      .child(rail(t, line, cardH + sessions.length * TAB, {
+      .child(rail(t, line, cardH, {
         stop: tree ? null : "station",
         stopAt: tree ? null : cardH / 2,
         here: on,
@@ -779,61 +742,8 @@ export default class Spaces extends View {
         crew: tree ? [] : this.crew?.get(w.id) ?? [],
       }))
       .child(v_flex().flex_1().min_w(0)
-        .child(card)
-        .children(sessions.map((tab) => this.tabRow(w, tab, tab.active, t, line))))
+        .child(card))
       .children(cornerCuts());
-  }
-
-  // The tab a space's live folder comes from, as `place` reads it.
-  leadTab(s) {
-    return (s.tabs ?? []).find((c) => c.active) ?? (s.tabs ?? [])[0];
-  }
-
-  // A space's sessions: listed unless folded away, one row per tab.
-  sessionsOf(w) {
-    const tabs = (w.tabs ?? []).filter((tab) => !tab.settled);
-    if (this.closed.has(w.id)) return [];
-    return tabs;
-  }
-
-  sessionCount(w) {
-    return this.sessionsOf(w).length;
-  }
-
-  toggleSessions(w, cx) {
-    this.closed.has(w.id) ? this.closed.delete(w.id) : this.closed.add(w.id);
-    localStorage.setItem("spaces.closed", JSON.stringify([...this.closed]));
-    cx.notify();
-  }
-
-  // One session: the same label the tab bar shows, beside its number, its program and state.
-  tabRow(w, tab, on, t, line) {
-    const ps = this.ps ?? panes();
-    const mine = ps.filter((p) => p.tab === tab.id && p.terminal);
-    const lead = mine.find((p) => p.program?.agent) ?? mine.find((p) => p.focused) ?? mine[0];
-    const blocked = tab.status === "blocked", working = tab.status === "working", done = tab.status === "done";
-    const dot = blocked ? INK.bad : working ? PASTEL.working.dot : done ? PASTEL.done.dot : null;
-    const name = tabLabel(tab, lead);
-    const prog = lead?.program?.name;
-    return h_flex()
-      .id(`session-${w.id}-${tab.id}`)
-      .relative()
-      .h(TAB)
-      .flex_none()
-      .pl(2)
-      .pr(6)
-      .gap(6)
-      .items_center()
-      .rounded(4)
-      .cursor_pointer()
-      .when(on, (el) => el.bg(WALL.selected).child(div().absolute().left(0).top(5).bottom(5).w(2).bg(line)))
-      .when(!on, (el) => el.hover((s) => s.bg(WALL.hover)))
-      .tooltip(`${name}${prog ? ` · ${prog}` : ""}${tab.zoomed ? " · zoomed" : ""}`)
-      .on_click(() => { if (!w.active) run("space.select", { id: w.id }); run("tab.select", { id: tab.id }); })
-      .when(Boolean(dot), (el) => el.child(div().flex_none().size(6).bg(dot).when(blocked, (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }))))
-      .child(div().flex_1().min_w(0).truncate().text_size(11.5).text_color(on ? INK.fg : INK.muted).child(name))
-      .when(Boolean(prog) && prog.toLowerCase() !== name.toLowerCase(), (el) => el.child(div().flex_none().max_w(90).truncate().text_size(10).font_family(MONO).text_color(INK.dim).child(prog)))
-      .when(tab.panes > 1, (el) => el.child(div().flex_none().text_size(10).font_family(MONO).text_color(INK.dim).child(`${tab.panes}`)));
   }
 
   compact({ w }, t, line, n, machine) {
@@ -884,8 +794,7 @@ export default class Spaces extends View {
       const lines = new Set([null, ...sp.map((x) => x.machine ?? null), ...this.machines.map((m) => m.name), ...Object.keys(this.reconnecting)]);
       const open = sp.filter((x) => !this.folded.has(x.machine ?? null));
       const heads = [...lines].reduce((sum, m) => sum + (this.folded.has(m) ? 32 : 60), 0);
-      const sessions = open.reduce((sum, s) => sum + this.sessionCount(s), 0);
-      const want = Math.max(100, Math.min(380, 31 + open.length * (CARD + 2) + sessions * TAB + 20 + heads));
+      const want = Math.max(100, Math.min(380, 31 + open.length * (CARD + 2) + 20 + heads));
       if (this.appliedPx !== want) { this.appliedPx = want; run("layout.resize", { id: "spaces", px: want }); }
     }
     const ids = new Set(sp.map(p => p.id));

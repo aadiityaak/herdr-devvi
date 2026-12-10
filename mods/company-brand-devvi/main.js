@@ -96,7 +96,7 @@ export default class WorkspaceChrome extends View {
         .on_click(() => notify({ title: "DEVVI SHOP", body: "Pixel art toast notification online!", level: "success" }))
         .child(logo)
         .child(v_flex().gap(0).child(div().font_family(MONO).font_bold().text_size(13).text_color(INK.fg).child("DEVVI SHOP"))
-          .child(div().font_family(MONO).font_bold().text_size(9.5).text_color(INK.dim).child("HIJAB & FASHION")))))
+          .child(div().font_family(MONO).font_bold().text_size(9.5).text_color(INK.dim).child("Kantor Marketing")))))
       .when(!collapsed, el => el.child(this.button("hotkeys", svg("mods/company-brand-devvi/keyboard.svg").size(15).text_color(INK.muted), () => run("mod.open", { name: "company-hotkeys" }))))
       .when(!collapsed, el => el.child(this.button("search", svg("mods/company-brand-devvi/search.svg").size(15).text_color(INK.muted), () => run("mod.open", { name: "picker" }))))
       .when(!(collapsed && window()?.platform === "macos"), el => el.child(this.button("sidebar-toggle", svg("mods/company-brand-devvi/sidebar.svg").size(15).text_color(INK.muted), toggleSidebar)
