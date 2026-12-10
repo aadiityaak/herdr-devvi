@@ -469,7 +469,7 @@ export default class Office extends View {
     this.incidentX = incidentX;
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
-    els.push(D.clock(clockX, 16, clock(this.now)));
+    els.push(...this.truckClock(clockX - 16, 14, clock(this.now)));
     const count = (st) => list.filter((a) => a.status === st).length;
     const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
     const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
@@ -606,6 +606,17 @@ export default class Office extends View {
         div().absolute().left(x + 24 * S).top(base - 61 * S).h(2).bg("#ffd766")
           .loop("width", { from: 2 * S, to: 28 * S, period: 2600 }),
       ] : []),
+    ];
+  }
+
+  // The depot clock: a courier truck whose clock face keeps the time.
+  truckClock(x, y, time) {
+    const w = 78, h = Math.round((w * 81) / 120);
+    return [
+      image("mods/office-expedition/assets/clock-depot.png").absolute().left(x).top(y).w(w).h(h),
+      div().absolute().left(x + Math.round(w * 0.49) - 16).top(y + Math.round(h * 0.38) - 5)
+        .w(32).flex().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#3a3440").child(time)),
     ];
   }
 
