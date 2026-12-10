@@ -152,7 +152,7 @@ export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false
   // The pictures are 240x320 (3:4). Keep the inner frame that shape so the art is not
   // squashed: take the tallest height the wall allows, then derive the width from it.
   // The studio's frame is pastel blue, to match the paper and the lights.
-  const winH = Math.max(56, Math.min(118, h - 6));
+  const winH = Math.max(96, Math.min(150, h + 44));
   const winW = Math.round(winH * 3 / 4);
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
   const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;
