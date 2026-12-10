@@ -28,6 +28,8 @@ function label(tab, lead) {
 }
 
 const MONO = "JetBrains Mono";
+// The office stack's children, in the order the scene key cycles them.
+const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"]];
 // A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
 // [left, right, top, bottom] from the container, so a shape can sit inside another.
 const notch = (c, [l, r, t, b]) => [
@@ -74,13 +76,18 @@ export default class Tabs extends View {
     cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); if (c === "scene") this.toggleScene(cx); } });
   }
 
-  // The shop floor can show the boutique or the depot: one stack, two scenes.
+  // The shop floor has three scenes: boutique, depot, studio. One stack, one active child.
+  setScene(child, cx) {
+    run("layout.select", { stack: "office-strip", child });
+    cx?.notify?.();
+  }
+
+  // The scene key cycles them in order.
   toggleScene(cx) {
     const stack = find(layout(), "office-strip");
     if (!stack) return;
-    const child = stack.active === "office-pane-cargo" ? "office-pane" : "office-pane-cargo";
-    run("layout.select", { stack: "office-strip", child });
-    cx?.notify?.();
+    const at = SCENES.findIndex(([id]) => id === stack.active);
+    this.setScene(SCENES[(at + 1) % SCENES.length][0], cx);
   }
 
   // One tab per wheel notch. A touchpad or smooth-scrolling mouse sends many
@@ -264,16 +271,22 @@ export default class Tabs extends View {
         .child(svg("mods/company-tabs-devvi/hanger.svg").size(13).flex_none())
         .child("STAFF");
     })();
-    // What the shop floor looks at: the boutique or the depot next door.
+    // The shop floor's scene: a radio group, one dot per scene in the office stack.
     const strip = find(root, "office-strip");
-    const depot = strip?.active === "office-pane-cargo";
-    const sceneButton = strip ? h_flex().id("office-scene").relative().h(28).pl(9).pr(11).pt(4).pb(6).flex_none().items_center()
+    const sceneBar = strip ? h_flex().id("office-scenes").relative().h(28).pl(10).pr(10).pt(4).pb(6).gap(9).flex_none().items_center()
       .children([...box(t.raised, t.chrome, t.surface)])
-      .font_family(MONO).font_bold().text_size(10).text_color(t.muted).hover(s => s.text_color(t.foreground))
-      .on_mouse_down("left", stop)
-      .tooltip(depot ? "Back to the boutique (alt-shift-e)" : "Switch to the depot (alt-shift-e)")
-      .on_click((_e, cx) => this.toggleScene(cx))
-      .child(depot ? "TOKO" : "DEPOT") : null;
+      .children(SCENES.filter(([child]) => find(strip, child)).map(([child, label]) => {
+        const on = strip.active === child;
+        return h_flex().id(`scene-${child}`).gap(5).items_center().cursor_pointer()
+          .font_family(MONO).font_bold().text_size(10).text_color(on ? t.foreground : t.muted)
+          .hover(s => s.text_color(t.foreground))
+          .on_mouse_down("left", stop)
+          .tooltip(`Show the ${label.toLowerCase()} (alt-shift-e cycles)`)
+          .on_click((_e, cx) => { cx.stop_propagation(); this.setScene(child, cx); })
+          .child(div().size(9).flex_none().flex().items_center().justify_center().rounded_full().border_2().border_color(on ? t.accent : t.muted)
+            .when(on, (el) => el.child(div().size(3).rounded_full().bg(t.accent))))
+          .child(label);
+      })) : null;
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.surface)
       .on_window_mouse_move((e, cx) => this.dragMove(e, cx))
       .on_window_mouse_up("left", (_e, cx) => this.dragEnd(cx))
@@ -287,7 +300,7 @@ export default class Tabs extends View {
           .left((d.ids.slice(0, d.i).reduce((a, id) => a + (this.widths[id] ?? 0) + 3 * z, 0) + d.dx) / z)
           .flex().items_center().child(item(shown[d.i], d.i)))))
       .when(Boolean(officeButton), el => el.child(officeButton))
-      .when(Boolean(sceneButton), el => el.child(sceneButton))
+      .when(Boolean(sceneBar), el => el.child(sceneBar))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Catalog")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Fittings")))

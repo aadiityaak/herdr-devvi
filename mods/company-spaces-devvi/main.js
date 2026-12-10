@@ -614,8 +614,10 @@ export default class Spaces extends View {
     const K = 2; // drawn at 2x so the pixel room reads on a small sidebar
     const R = (x, y, w, h, c) => div().absolute().left(x * K).top(y * K).w(w * K).h(h * K).bg(c);
     const W = 34; // room columns: 34 * K + 4 = 72 px wide
-    // The card mirrors the shop floor's scene: boutique mannequins, or the depot's rack.
-    const depot = (find(layout(), "office-strip")?.active ?? "") === "office-pane-cargo";
+    // The card mirrors the shop floor's scene: boutique, depot or photo studio.
+    const scene = find(layout(), "office-strip")?.active ?? "";
+    const depot = scene === "office-pane-cargo";
+    const studio = scene === "office-pane-studio";
     const staff = [0, 1, 2].flatMap((k) => {
       const a = crew[k]; if (!a) return [];
       const name = ["p-berry", "p-mochi", "p-jazz"][k];
@@ -631,6 +633,15 @@ export default class Spaces extends View {
       R(16, 0, 16, 1.5, "#8a6a45"),
       R(17, 1.5, 7, 8, "#c99a6a"), R(25, 1.5, 6, 6, "#b98b5e"), R(18, 9.5, 6, 6, "#d3a878"),
       ...staff,
+    ] : studio ? [
+      // a paper sweep, two softboxes, a camera on a tripod and the studio sign
+      R(1, 2, 26, 26, "#dbe7e0"),
+      R(2, 3, 24, 23, "#eef4f0"),
+      R(20, 4, 6, 4, "#241f2a"),
+      R(0, 6, 1, 20, "#8d8a80"), R(-1, 26, 4, 4, "#fff6cf"),
+      R(33, 6, 1, 20, "#8d8a80"), R(31, 26, 5, 4, "#fff6cf"),
+      R(28, 6, 1, 6, "#3a3542"), R(27, 12, 6, 4, "#2e2b36"), R(30, 13, 2, 3, "#7d97d8"),
+      ...staff,
     ] : [
       image("mods/office-devvi/assets/cabinet.png").absolute().left(6 * K).top(2 * K).w(20 * K).h(27 * K),
       image("mods/office-devvi/assets/manekin-2.png").absolute().left(-6 * K).top(2 * K).w(20 * K).h(27 * K),
@@ -639,7 +650,7 @@ export default class Spaces extends View {
     ];
     const room = div().relative().w(W * K).h(30 * K).flex_none().overflow_hidden()
       .child(R(0, 0, W, 16, crew.length ? "#2a2f52" : "#20243d")).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, "#ffffff22"))
-      .child(R(0, 16, W, 14, depot ? "#22252b" : "#242843")).child(R(0, 16, W, 2, depot ? "#14161a" : "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
+      .child(R(0, 16, W, 14, depot ? "#22252b" : studio ? "#cfccc5" : "#242843")).child(R(0, 16, W, 2, depot ? "#14161a" : studio ? "#b9b6af" : "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
       .children(art);
     // The room sits in a thin notched frame in the space's own color.
     const TW = W * K + 4, TH = 30 * K + 4;

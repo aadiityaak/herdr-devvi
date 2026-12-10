@@ -97,6 +97,13 @@
                   "content": {
                     "mod": "office-expedition"
                   }
+                },
+                {
+                  "id": "office-pane-studio",
+                  "type": "block",
+                  "content": {
+                    "mod": "office-studio"
+                  }
                 }
               ],
               "active": "office-pane",
