@@ -426,12 +426,11 @@ export default class Office extends View {
     const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
     const base = g.wallBase + 2 * S;
     let windows = 0, incidentX = null, sign = true;
-    // The leftmost slot is the D&V Express sign, the next a loading bay, then racks and windows.
-    let bays = 0, racks = 0;
+    // The leftmost slot is the D&V Express sign; after it, racks with a window between.
+    let racks = 0;
     const pane = (x) => {
       if (sign) { sign = false; return this.logo(x, 18, 120, winH); }
-      if (bays === 0) { bays++; return this.bay(x, 18, 120, winH); }
-      if (racks++ % 3 !== 2 && x + 34 * S + 8 < W - 8) return this.rack(x + 12, base, g);
+      if (racks++ % 2 === 0 && x + 34 * S + 8 < W - 8) return this.rack(x + 12, base, g);
       return [D.windowPane(x, 18, 120, winH, s, weather, windows++)];
     };
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
@@ -491,7 +490,7 @@ export default class Office extends View {
     if (when === "valentine") els.push(D.banner(W, rail - 30, "♥  HAPPY VALENTINE'S  ♥", "#f08fa8"));
     // The loading dock stands where the shop keeps its mannequins: the first wall bay
     // inside the desk zone, under the EKSPEDISI board.
-    const dockW = 88 * S;
+    const dockW = 56 * S;
     const dockAt = incidentX != null ? incidentX + 2 * S : Math.max(12, g.x0 - dockW - 10 * S);
     els.push(...this.dock(dockAt, base, g, {
       working: list.some((a) => a.status === "working"),
@@ -565,6 +564,28 @@ export default class Office extends View {
     ];
   }
 
+  // A parcel rack against the wall: steel posts, four shelves of taped cartons, and an
+  // aisle plate on top. These stand where the shop had its furniture.
+  rack(x, base, g) {
+    const S = g.S;
+    const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
+    const carton = (dx, dy, w, h, fill = "#c99a6a", edge = "#8b6339") => [
+      R(dx, dy, w, h, edge), R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
+      R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
+    ];
+    return [
+      R(0, 0, 3, 56, "#a49c8e"), R(31, 0, 3, 56, "#a49c8e"), R(0, 56, 34, 1.5, "#8b8478"),
+      ...[2, 15, 28, 41].flatMap((dy) => [
+        R(3, dy, 28, 1, "#a49c8e"),
+        ...carton(4, dy + 1, 13, 12, "#b98b5e"),
+        ...carton(18, dy + 1, 12, 12, "#c99a6a"),
+      ]),
+      div().absolute().left(x + 8 * S).top(base - 62 * S).w(18 * S).h(5 * S).bg("#1b1a20")
+        .flex().items_center().justify_center()
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(7).text_color("#e2b23a").child("A1")),
+    ];
+  }
+
   // A loading bay in place of a window: a roller door with hazard chevrons at its foot,
   // and parcels riding a short belt out of it.
   bay(x, y, w, h) {
@@ -596,40 +617,36 @@ export default class Office extends View {
       R(dx + 0.5, dy + 0.5, w - 1, h - 1, fill),
       R(dx + w / 2 - 0.5, dy + 0.5, 1, h - 1, "#eadfb8"),
     ];
-    // One bay of shelves, two cartons each: steel posts, four shelf boards.
-    const rackBay = (dx) => [
-      R(dx, 0, 3, 56, "#a49c8e"), R(dx + 31, 0, 3, 56, "#a49c8e"),
-      R(dx, 56, 34, 1.5, "#8b8478"),
-      ...[2, 15, 28, 41].flatMap((dy) => [
-        R(dx + 3, dy, 28, 1, "#a49c8e"),
-        ...carton(dx + 4, dy + 1, 13, 12, "#b98b5e"),
-        ...carton(dx + 18, dy + 1, 12, 12, "#c99a6a"),
-      ]),
-    ];
     return [
-      ...rackBay(0), ...rackBay(36),
-      // a pallet of cartons at the right end
-      R(74, 0, 16, 2, "#8a6a45"),
-      ...carton(75, 2, 7, 8, "#c99a6a"),
-      ...carton(83, 2, 6, 6, "#b98b5e"),
-      ...carton(76, 10, 6, 6, "#d3a878"),
-      // aisle plates over each bay
-      div().absolute().left(x + 26 * S).top(base - 70 * S).w(16 * S).h(4 * S).bg("#1b1a20")
-        .flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(6).text_color("#e2b23a").child("A1")),
-      div().absolute().left(x + 62 * S).top(base - 70 * S).w(16 * S).h(4 * S).bg("#1b1a20")
-        .flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(6).text_color("#e2b23a").child("B1")),
-      // the board over both bays: it follows the agents, and fills while one works
-      div().absolute().left(x + 1 * S).top(base - 66 * S).w(72 * S).h(7 * S).bg(st?.blocked ? "#a82f2f" : "#c14343")
+      // cartons on a pallet
+      R(0, 0, 20, 2, "#8a6a45"),
+      ...carton(1, 2, 10, 11, "#c99a6a"),
+      ...carton(12, 2, 8, 8, "#b98b5e"),
+      ...carton(2, 13, 9, 9, "#d3a878"),
+      ...carton(12, 11, 7, 9, "#c99a6a"),
+      // the rack
+      R(22, 0, 3, 58, "#a49c8e"),
+      R(53, 0, 3, 58, "#a49c8e"),
+      R(22, 58, 34, 1.5, "#8b8478"),
+      R(25, 2, 28, 1, "#a49c8e"),
+      R(25, 20, 28, 1, "#a49c8e"),
+      R(25, 38, 28, 1, "#a49c8e"),
+      ...carton(25, 3, 13, 12, "#b98b5e"),
+      ...carton(39, 3, 13, 9, "#c99a6a"),
+      ...carton(25, 21, 13, 9, "#c99a6a"),
+      ...carton(39, 21, 13, 13, "#b98b5e"),
+      ...carton(25, 39, 13, 11, "#d3a878"),
+      ...carton(39, 39, 13, 12, "#c99a6a"),
+      // the board over the rack: it follows the agents, and fills while one works
+      div().absolute().left(x + 22 * S).top(base - 66 * S).w(34 * S).h(7 * S).bg(st?.blocked ? "#a82f2f" : "#c14343")
         .border_1().border_color("#8f2f2f").flex().items_center().justify_center()
         .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#fff3e6")
           .child(st?.blocked ? "HOLD!" : st?.working ? "LOADING" : st?.done ? "SHIPPED" : "EKSPEDISI")
           .when(Boolean(st?.blocked || st?.working), (el) => el.loop("opacity", { from: 0.45, to: 1, period: st?.blocked ? 450 : 1100 }))),
       ...(st?.working ? [
-        div().absolute().left(x + 3 * S).top(base - 61 * S).w(68 * S).h(2).bg("#5c574e"),
-        div().absolute().left(x + 3 * S).top(base - 61 * S).h(2).bg("#ffd766")
-          .loop("width", { from: 2 * S, to: 68 * S, period: 2600 }),
+        div().absolute().left(x + 24 * S).top(base - 61 * S).w(28 * S).h(2).bg("#5c574e"),
+        div().absolute().left(x + 24 * S).top(base - 61 * S).h(2).bg("#ffd766")
+          .loop("width", { from: 2 * S, to: 28 * S, period: 2600 }),
       ] : []),
     ];
   }
