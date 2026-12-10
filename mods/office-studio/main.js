@@ -389,11 +389,10 @@ export default class Office extends View {
     const doneNow = list.filter((a) => a.status === "done").length;
     if (doneNow > (this.doneSeen ?? 0)) { this.flashFrom = now; this.flashTo = now + 1500; }
     this.doneSeen = doneNow;
-    // Idle studio: a test shot every dozen seconds or so, so the set keeps living.
-    const busy = list.some((a) => a.status === "working" || a.status === "blocked");
-    if (!busy && now > this.flashTo && now - Math.max(this.flashFrom, this.idleFlashAt) > 12000) {
+    // The set keeps shooting: a lone test shot every dozen seconds, working or not.
+    if (now > this.flashTo && now - Math.max(this.flashFrom, this.idleFlashAt) > 12000) {
       this.flashFrom = now;
-      this.flashTo = now + 500;
+      this.flashTo = now + 1000;
       this.idleFlashAt = now;
     }
     const dark = lightsDown(hour);
