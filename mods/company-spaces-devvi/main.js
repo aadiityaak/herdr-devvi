@@ -144,14 +144,14 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [], 
     ])
     .loop("top", { from: -16, to: end, period: 7000 + (seed % 3) * 800, easing: "linear" });
   return div().relative().w(GUTTER).h(h).flex_none().overflow_hidden()
-    .child(div().absolute().left(4).top(0).w(14).h(end).bg(ROAD.top))
-    .child(div().absolute().left(4).top(0).w(1).h(end).bg(ROAD.curb))
-    .child(div().absolute().left(17).top(0).w(1).h(end).bg(ROAD.curb))
+    .child(div().absolute().left(7).top(0).w(8).h(end).bg(ROAD.top))
+    .child(div().absolute().left(7).top(0).w(1).h(end).bg(ROAD.curb))
+    .child(div().absolute().left(14).top(0).w(1).h(end).bg(ROAD.curb))
     .children(dashes)
     // one car, and only where it matters: the space you are in, or one that needs you
     .when(stop === "station" && (here || blocked), (el) => el.child(car.opacity(0.9)))
-    .when(stop === "station" && (here || blocked), (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? "#f38ba8" : "#f9e2af", 20, 20)).opacity(0.28)
-      .loop("opacity", { from: 0.1, to: 0.45, period: blocked ? 800 : 1800, easing: "ease-in-out" })))
+    .when(stop === "station" && blocked, (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? "#f38ba8" : "#f9e2af", 20, 20)).opacity(0.28)
+      .loop("opacity", { from: 0.1, to: 0.45, period: 800, easing: "ease-in-out" })))
     .when(stop === "station", (el) => el.child(node))
     .when(stop === "end", (el) => el.child(div().absolute().left(4).top(c - 6).w(12).h(12).border_2().border_dashed().border_color(line).bg(ROAD.top)));
 }
