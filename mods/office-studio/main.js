@@ -30,6 +30,10 @@ const PORTRAIT_SLIDE_MS = 5000;
 const CHAT = ["…", "☕", "lgtm", "standup?", "🍩", "ship it", "nice", "brb", "tabs > spaces", "🎉", "coffee?", "hmm"];
 const PIZZA_CHAT = ["🍕", "nom", "pizza!", "🍕", "best day", "nom nom"];
 const CODE = ["#7fd1b9", "#f2b866", "#9aa8ff", "#e88fb0"];
+// One colour mixed toward another (k = 0 keeps a, 1 takes b): the studio papers.
+const mix = (a, b, k) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, "0")).join("");
+const tint = (c, k = 0.72) => mix(c, "#f7f4ec", k);
+const shade = (c, k = 0.12) => mix(c, "#000000", k);
 const CONFETTI = ["#e05252", "#e0b43d", "#58b368", "#3d8be0", "#9b6bdc", "#e05c8c"];
 // Pictures on the wall; some have something to say.
 const PICTURES = [["pic-boat", "devvi", "frame"], ["pic-cat"], ["pic-rocket", "LGTM"], ["pic-rainbow"], ["pic-heart", "BE KIND TO\nYOUR AGENTS"], ["pic-sun"], ["pic-duck", "push --force?\nno."], ["pic-pizza"]];
@@ -431,12 +435,16 @@ export default class Office extends View {
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
     let pictures = 0, windows = 0, incidentX = null, backdropDone = false;
+    // The paper takes the active space's colour, so each space shoots on its own backdrop.
+    const space = spaces().find((sp) => sp.active);
+    const tone = MARK[(shared("space.colors") ?? {})[space?.id]] ?? null;
+    this.paper = tone ? tint(tone, 0.74) : "#f2ece0";
     // The second window on the wall is a rolling backdrop instead of glass.
     const pane = (px) => {
       if (!backdropDone && windows === 1) {
         backdropDone = true;
         windows++;
-        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60);
+        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60, this.paper);
       }
       return [D.windowPane(px, 18, 120, winH, s, weather, windows++)];
     };
@@ -569,6 +577,14 @@ export default class Office extends View {
       // the camera on its tripod, ring light around the lens
       R(46, 0, 1.5, 24, "#3a3542"), R(51, 0, 1.5, 20, "#3a3542"),
       R(43, 24, 12, 8, "#2e2b36"), R(45, 25, 6, 6, "#3a3542"), R(46, 26, 4, 4, "#cfe6ff"),
+      // a ring light on its own stand, aimed at the sweep
+      R(34, 0, 1, 16, "#8d8a80"),
+      div().absolute().left(x + 25 * S).top(base - 33.5 * S).size(18 * S).rounded_full().bg("#ffcf4d").opacity(0.10),
+      div().absolute().left(x + 28.5 * S).top(base - 30 * S).size(11 * S).rounded_full().border_4().border_color("#ffe9a8"),
+      // the prints from the last sitting, pinned by the set
+      ...(done ? [0, 1].map((k) => div().absolute().left(x + (56 + k * 8) * S).top(base - (45 + k * 2) * S)
+        .w(7 * S).h(9 * S).bg("#fbf8f0").border_1().border_color("#d9d2c2")
+        .child(div().absolute().left(1).top(1).w(5 * S).h(5 * S).bg(this.paper ?? "#f2ece0"))) : []),
       // a second tripod folded against the frame
       R(30, 0, 1, 14, "#4a4356"), R(32, 0, 1, 12, "#4a4356"), R(30, 12, 3, 1, "#4a4356"),
       // a stool, a spare roll, and the sandbags holding the stands down
@@ -579,17 +595,18 @@ export default class Office extends View {
   }
 
   // A rolling backdrop where a window would be: paper on a tube, hung from two stands.
-  backdrop(x, y, w, h, bottom) {
+  backdrop(x, y, w, h, bottom, paper = "#f2ece0") {
     const tube = "#9a9488", steel = "#8d8a80", foot = "#6f6c64";
     const drop = Math.max(24, bottom - y - 30);
+    const edge = shade(paper, 0.08), curl = shade(paper, 0.13);
     return [
       // the paper, falling to the wall base, shaded at its edges
-      div().absolute().left(x + 20).top(y + 14).w(w - 40).h(drop).bg("#f2ece0"),
-      div().absolute().left(x + 20).top(y + 14).w(3).h(drop).bg("#e2dbc9"),
-      div().absolute().left(x + w - 23).top(y + 14).w(3).h(drop).bg("#e2dbc9"),
+      div().absolute().left(x + 20).top(y + 14).w(w - 40).h(drop).bg(paper),
+      div().absolute().left(x + 20).top(y + 14).w(3).h(drop).bg(edge),
+      div().absolute().left(x + w - 23).top(y + 14).w(3).h(drop).bg(edge),
       // its curled end
-      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(5).bg("#e8e1cf"),
-      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(1).bg("#f7f2e7"),
+      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(5).bg(curl),
+      div().absolute().left(x + 20).top(y + drop + 12).w(w - 40).h(1).bg(tint(paper, 0.5)),
       // the tube it rolls on, with end caps
       div().absolute().left(x + 8).top(y + 2).w(w - 16).h(12).bg(tube),
       div().absolute().left(x + 8).top(y + 2).w(w - 16).h(2).bg("#c3bdae"),
