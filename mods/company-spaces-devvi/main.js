@@ -131,7 +131,7 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [], 
   const blocked = crew.some((a) => a.status === "blocked");
   const end = last ? c : h;
   const dashes = [];
-  for (let y = 2; y < end - 3; y += 8) dashes.push(div().absolute().left(10).top(y).w(2).h(4).bg("#efe7d2"));
+  for (let y = 2; y < end - 3; y += 13) dashes.push(div().absolute().left(10).top(y).w(2).h(4).bg("#efe7d2").opacity(0.7));
   const node = div().absolute().left(3).top(c - 7).w(14).h(14).children(pix(line, 14, 14))
     .child(div().absolute().left(3).top(3).w(8).h(8).bg(blocked ? "#f38ba8" : here ? "#f9e2af" : "#ffffff"));
   const car = div().absolute().left(5).w(12).h(16)
@@ -142,13 +142,14 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [], 
       div().absolute().left(3).top(6).w(6).h(4).bg("#f7c9d7"),
       div().absolute().left(2).top(11).w(8).h(2).bg("#cfe0f7"),
     ])
-    .loop("top", { from: -16, to: end, period: 5600 + (seed % 3) * 900, easing: "linear" });
+    .loop("top", { from: -16, to: end, period: 7000 + (seed % 3) * 800, easing: "linear" });
   return div().relative().w(GUTTER).h(h).flex_none().overflow_hidden()
     .child(div().absolute().left(4).top(0).w(14).h(end).bg(ROAD.top))
     .child(div().absolute().left(4).top(0).w(1).h(end).bg(ROAD.curb))
     .child(div().absolute().left(17).top(0).w(1).h(end).bg(ROAD.curb))
     .children(dashes)
-    .when(stop === "station", (el) => el.child(car))
+    // one car, and only where it matters: the space you are in, or one that needs you
+    .when(stop === "station" && (here || blocked), (el) => el.child(car.opacity(0.9)))
     .when(stop === "station" && (here || blocked), (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? "#f38ba8" : "#f9e2af", 20, 20)).opacity(0.28)
       .loop("opacity", { from: 0.1, to: 0.45, period: blocked ? 800 : 1800, easing: "ease-in-out" })))
     .when(stop === "station", (el) => el.child(node))
