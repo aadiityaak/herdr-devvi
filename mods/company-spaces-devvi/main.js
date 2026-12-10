@@ -46,6 +46,8 @@ const FALLBACK = 60000;
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
 const MONO = "JetBrains Mono";
+// Boutique names are set in a pixel face (Silkscreen ships with the machine).
+const PIXEL = "Silkscreen";
 
 // Status colors for the boutique cards: the office's pastel palette on notched pixel boxes.
 const PASTEL = {
@@ -687,7 +689,7 @@ export default class Spaces extends View {
       .child(tile)
       .child(v_flex().flex_1().min_w(0).gap(3)
         .child(h_flex().gap(6).items_center()
-          .child(div().min_w(0).truncate().font_semibold().text_size(13.5).text_color(INK.fg).child(w.name))
+          .child(div().min_w(0).truncate().font_family(PIXEL).font_semibold().text_size(12).text_color(INK.fg).child(w.name))
           .when(Boolean(dot), (el) => {
             const d = div().flex_none().size(7).bg(dot);
             return el.child(blocked > 0 ? d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }) : d);
