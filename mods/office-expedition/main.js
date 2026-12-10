@@ -470,7 +470,7 @@ export default class Office extends View {
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
     // No whiteboard in the depot: the clock gets the space instead.
-    els.push(...this.truckClock(clockX - 26, 8, clock(this.now)));
+    els.push(...this.boardClock(clockX - 30, 12, clock(this.now)));
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));
@@ -598,14 +598,19 @@ export default class Office extends View {
     ];
   }
 
-  // The depot clock: a courier truck whose clock face keeps the time.
-  truckClock(x, y, time) {
-    const w = 138, h = Math.round((w * 81) / 120);
+  // The depot clock: a marquee board — amber digits over a scrolling strip.
+  boardClock(x, y, time) {
+    const w = 138, h = 56;
     return [
-      image("mods/office-expedition/assets/clock-depot.png").absolute().left(x).top(y).w(w).h(h),
-      div().absolute().left(x + Math.round(w * 0.49) - 29).top(y + Math.round(h * 0.38) - 9)
-        .w(58).flex().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(14).text_color("#3a3440").child(time)),
+      div().absolute().left(x).top(y).w(w).h(h).bg("#1b1a20")
+        .border_1().border_color("#3c3a44").rounded(3)
+        .child(div().absolute().left(0).right(0).top(7).flex().justify_center()
+          .child(div().font_family("JetBrains Mono").font_bold().text_size(24).text_color("#ffc94d").child(time)))
+        .child(div().absolute().left(4).right(4).bottom(6).h(13).overflow_hidden().bg("#121116").rounded(2)
+          .child(div().absolute().left(2).top(1).w(260).flex().items_center()
+            .child(div().font_family("JetBrains Mono").font_bold().text_size(10).text_color("#e2b23a")
+              .child(`DEVVI EXPRESS · ${time} · KIRIM HARI INI · `))
+            .loop("left", { from: 2, to: -190, period: 9000, easing: "linear" }))),
     ];
   }
 
