@@ -648,9 +648,13 @@ export default class Spaces extends View {
       ...staff,
       R(20, 25, 14, 1, "#c99a86"), R(20, 26, 14, 3, "#8a5a3f"), R(20, 26, 14, 1, "#a8764f"),
     ];
+    // The depot card is a lit room: cream wall, warm concrete floor, the others stay dark.
+    const wallTone = depot ? (crew.length ? "#e8e1d3" : "#efe9dc") : crew.length ? "#2a2f52" : "#20243d";
+    const floorTone = depot ? "#d3ccbd" : studio ? "#cfccc5" : "#242843";
+    const skirting = depot ? "#bdb6a7" : studio ? "#b9b6af" : "#171a2c";
     const room = div().relative().w(W * K).h(30 * K).flex_none().overflow_hidden()
-      .child(R(0, 0, W, 16, crew.length ? "#2a2f52" : "#20243d")).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, "#ffffff22"))
-      .child(R(0, 16, W, 14, depot ? "#22252b" : studio ? "#cfccc5" : "#242843")).child(R(0, 16, W, 2, depot ? "#14161a" : studio ? "#b9b6af" : "#171a2c")).child(R(0, 28, W, 1, "#1c1f36"))
+      .child(R(0, 0, W, 16, wallTone)).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, depot ? "#ffffff55" : "#ffffff22"))
+      .child(R(0, 16, W, 14, floorTone)).child(R(0, 16, W, 2, skirting)).child(R(0, 28, W, 1, "#1c1f36"))
       .children(art);
     // The room sits in a thin notched frame in the space's own color.
     const TW = W * K + 4, TH = 30 * K + 4;
