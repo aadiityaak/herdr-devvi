@@ -117,6 +117,10 @@ export default class Office extends View {
     this.slide = 0;
     this.prevSlide = null;
     this.slideFade = false;
+    // A photo burst: the room flashes three times when an agent finishes.
+    this.flashStart = -1e9;
+    this.doneSeen = 0;
+    cx.timer.every(70, (cx) => { if (Date.now() - this.flashStart < 1700) cx.notify(); });
     cx.timer.every(PORTRAIT_SLIDE_MS, (cx) => {
       const prev = this.slide;
       this.prevSlide = prev;
@@ -285,6 +289,13 @@ export default class Office extends View {
     return true;
   }
 
+  // Three quick flashes over 1.5 s, then dark again: the studio's camera firing.
+  flashes() {
+    const el = Date.now() - (this.flashStart ?? -1e9);
+    if (el < 0 || el > 1500) return 0;
+    return el % 500 < 150 ? 0.5 - (el % 500) / 150 * 0.25 : 0;
+  }
+
   render(cx) {
     const { width: W, height: H } = this.size;
     const list = agents();
@@ -370,6 +381,9 @@ export default class Office extends View {
     ];
 
     const hour = this.now.getHours();
+    const doneNow = list.filter((a) => a.status === "done").length;
+    if (doneNow > (this.doneSeen ?? 0)) this.flashStart = now;
+    this.doneSeen = doneNow;
     const dark = lightsDown(hour);
     const when = season(this.now);
     const hovered = here.find((a) => a.address === this.hovered);
@@ -383,6 +397,7 @@ export default class Office extends View {
           working: list.some((a) => a.status === "working"),
           done: list.some((a) => a.status === "done"),
           blocked: list.some((a) => a.status === "blocked"),
+          flash: this.flashes(),
         }) : []),
         ...row(true),
         ...row(false),
@@ -398,6 +413,7 @@ export default class Office extends View {
         ...(alarmed.length ? D.alarm(W, H, g.deskPos(this.desk[alarmed[0].address]).x + (A.DESK.x + 30) * S) : []),
         ...(hovered && this.at[hovered.address] ? [this.thought(hovered, this.at[hovered.address], g)] : []),
         ...(list.length ? [] : [this.sign(W, g)]),
+        ...(this.flashes() > 0 ? [div().absolute().left(0).top(0).right(0).bottom(0).bg("#ffffff").opacity(this.flashes() * 0.5)] : []),
       ]);
   }
 
@@ -538,7 +554,7 @@ export default class Office extends View {
   // on a stand, the camera on its tripod, a second tripod, a stool and a spare roll.
   // The heads glow warm, and the REC light pulses while an agent works.
   studio(x, base, g, state) {
-    const { working = false, done = false, blocked = false } = state ?? {};
+    const { working = false, done = false, blocked = false, flash = 0 } = state ?? {};
     const S = g.S;
     const R = (dx, dy, w, h, c) => div().absolute().left(x + dx * S).top(base - (dy + h) * S).w(w * S).h(h * S).bg(c);
     const head = (dx, dy, w, h) => [
@@ -559,9 +575,8 @@ export default class Office extends View {
       R(10, 42, 40, 4, "#e8e2d4"),
       // the warm wash the lights throw on the paper
       R(12, 6, 36, 36, "#ffd766").opacity(0.09),
-      // an agent just finished: the flash fires over the sweep
-      ...(done ? [R(10, 6, 40, 42, "#ffffff").opacity(0.16)
-        .loop("opacity", { from: 0.06, to: 0.3, period: 750 })] : []),
+      // the burst lights the sweep while it fires
+      ...(flash > 0 ? [R(8, 4, 44, 46, "#ffffff").opacity(flash)] : []),
       // the sign on the frame
       div().absolute().left(x + 14 * S).top(base - 50 * S).w(24 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
