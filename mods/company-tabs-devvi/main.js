@@ -1,6 +1,6 @@
 import { View, div, svg, image } from "gpui-kit";
 import { h_flex, ScrollHandle } from "gpui-base";
-import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings } from "herdr";
+import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -71,6 +71,16 @@ export default class Tabs extends View {
     try { this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}"); } catch { this.panels = {}; }
     if (!this.panels || typeof this.panels !== "object" || Array.isArray(this.panels)) this.panels = {};
     this.swipe = { acc: 0, steps: 0, at: 0, last: 0 };
+    cx.spawn(async (cx) => { for (;;) { const c = await nextCommand(); if (c === "scene") this.toggleScene(cx); } });
+  }
+
+  // The shop floor can show the boutique or the depot: one stack, two scenes.
+  toggleScene(cx) {
+    const stack = find(layout(), "office-strip");
+    if (!stack) return;
+    const child = stack.active === "office-pane-cargo" ? "office-pane" : "office-pane-cargo";
+    run("layout.select", { stack: "office-strip", child });
+    cx?.notify?.();
   }
 
   // One tab per wheel notch. A touchpad or smooth-scrolling mouse sends many
@@ -254,6 +264,16 @@ export default class Tabs extends View {
         .child(svg("mods/company-tabs-devvi/hanger.svg").size(13).flex_none())
         .child("STAFF");
     })();
+    // What the shop floor looks at: the boutique or the depot next door.
+    const strip = find(root, "office-strip");
+    const depot = strip?.active === "office-pane-cargo";
+    const sceneButton = strip ? h_flex().id("office-scene").relative().h(28).pl(9).pr(11).pt(4).pb(6).flex_none().items_center()
+      .children([...box(t.raised, t.chrome, t.surface)])
+      .font_family(MONO).font_bold().text_size(10).text_color(t.muted).hover(s => s.text_color(t.foreground))
+      .on_mouse_down("left", stop)
+      .tooltip(depot ? "Back to the boutique (alt-shift-e)" : "Switch to the depot (alt-shift-e)")
+      .on_click((_e, cx) => this.toggleScene(cx))
+      .child(depot ? "TOKO" : "DEPOT") : null;
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.surface)
       .on_window_mouse_move((e, cx) => this.dragMove(e, cx))
       .on_window_mouse_up("left", (_e, cx) => this.dragEnd(cx))
@@ -267,6 +287,7 @@ export default class Tabs extends View {
           .left((d.ids.slice(0, d.i).reduce((a, id) => a + (this.widths[id] ?? 0) + 3 * z, 0) + d.dx) / z)
           .flex().items_center().child(item(shown[d.i], d.i)))))
       .when(Boolean(officeButton), el => el.child(officeButton))
+      .when(Boolean(sceneButton), el => el.child(sceneButton))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Catalog")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Fittings")))

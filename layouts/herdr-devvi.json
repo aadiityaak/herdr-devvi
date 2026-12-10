@@ -90,6 +90,13 @@
                   "content": {
                     "mod": "office-devvi"
                   }
+                },
+                {
+                  "id": "office-pane-cargo",
+                  "type": "block",
+                  "content": {
+                    "mod": "office-expedition"
+                  }
                 }
               ],
               "active": "office-pane",
