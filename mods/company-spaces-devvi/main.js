@@ -31,7 +31,7 @@ function place(s, ps) {
   return ps.find((p) => tabs.has(p.tab) && p.cwd)?.cwd || s.folder;
 }
 // A space is one floor: a small pixel room, the name, the branch and who is aboard, and a status dot.
-const CARD = 68;
+const CARD = 52;
 const rowHeight = ({ tree }) => (tree ? 28 : CARD);
 const RAIL_CELL = 32;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
@@ -614,9 +614,9 @@ export default class Spaces extends View {
     const count = (k) => crew.filter((a) => a.status === k).length;
     const blocked = count("blocked"), working = count("working");
     // The boutique card is composed from the office's pixel assets so it matches the shop.
-    const K = 2; // drawn at 2x so the pixel room reads on a small sidebar
+    const K = 1.4; // drawn at 1.4x: a small pixel room in the sidebar
     const R = (x, y, w, h, c) => div().absolute().left(x * K).top(y * K).w(w * K).h(h * K).bg(c);
-    const W = 34; // room columns: 34 * K + 4 = 72 px wide
+    const W = 34; // room columns: 34 * K + 4 = 52 px wide
     // The card mirrors the shop floor's scene: boutique, depot or photo studio.
     const scene = find(layout(), "office-strip")?.active ?? "";
     const depot = scene === "office-pane-cargo";
@@ -695,15 +695,13 @@ export default class Spaces extends View {
             const d = div().flex_none().size(7).bg(dot);
             return el.child(blocked > 0 ? d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }) : d);
           }))
-        .child(h_flex().gap(5).items_center().text_size(10.5).font_family(MONO).text_color(INK.dim)
-          .when(Boolean(branchLabel), (el) => el
-            .child(glyph)
-            .child(div().min_w(0).truncate().text_color("#89b4fa").child(branchLabel))
-            .child(div().flex_none().child("·"))
-          )
-          .child(div().flex_none().child(crew.length ? `${crew.length} staff` : "closed"))
-          .when(g?.ahead > 0, (el) => el.child(div().flex_none().text_color(INK.ok).child(`↑${g.ahead}`)))
-          .when(g?.behind > 0, (el) => el.child(div().flex_none().text_color(INK.bad).child(`↓${g.behind}`))))
+        .when(Boolean(branchLabel) || g?.ahead > 0 || g?.behind > 0, (el) => el.child(
+          h_flex().gap(5).items_center().text_size(10.5).font_family(MONO).text_color(INK.dim)
+            .when(Boolean(branchLabel), (e) => e
+              .child(glyph)
+              .child(div().min_w(0).truncate().text_color("#89b4fa").child(branchLabel)))
+            .when(g?.ahead > 0, (e) => e.child(div().flex_none().text_color(INK.ok).child(`↑${g.ahead}`)))
+            .when(g?.behind > 0, (e) => e.child(div().flex_none().text_color(INK.bad).child(`↓${g.behind}`)))))
         .child(h_flex().gap(3).flex_wrap().items_center().min_w(0).tooltip(`${working} sewing · ${blocked} need you · ${done} sold · ${idle} on break`).children(chips.length ? chips : [div().text_size(10).font_family(MONO).text_color(INK.dim).child("closed")])));
   }
 
