@@ -235,5 +235,18 @@
   "traffic_lights": [
     12,
     16
+  ],
+  "floating": [
+    {
+      "id": "omp-new-chat-commands",
+      "edge": "bottom",
+      "align": "start",
+      "content": {
+        "mod": "omp-new-chat",
+        "props": {
+          "role": "commands"
+        }
+      }
+    }
   ]
 }

@@ -5,7 +5,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, focused } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -37,6 +37,43 @@ const RAIL_CELL = 32;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
+
+// Open omp in a tab on machine `m` (null: this computer): its active space there, else a new space.
+function ompAt(m) {
+  const all = spaces().filter((s) => (s.machine ?? null) === (m ?? null));
+  const space = all.find((s) => s.active) ?? all[0];
+  if (space) run("tab.new", { space: space.id, name: "omp", argv: ["omp"] });
+  else run("space.new", { machine: m ?? "", name: "omp", argv: ["omp"] });
+}
+
+// Open the omp chat GUI for machine `m` (null: this computer). The chat's host stays here;
+// omp runs there over the machine's SSH target (the vendored host's OMP_CHAT_REMOTE_* mode).
+async function chatAt(m) {
+  const all = spaces().filter((s) => (s.machine ?? null) === (m ?? null));
+  const space = all.find((s) => s.active) ?? all[0];
+  const tab = (space?.tabs ?? []).find((x) => x.active) ?? space?.tabs?.[0];
+  const remoteCwd = panes().find((p) => p.tab === tab?.id && p.cwd)?.cwd || space?.folder || (m ? "/root" : null);
+  const localFolder = spaces().find((s) => (s.machine ?? null) === null && s.folder)?.folder || "C:/Users/ASUS";
+  const localSpace = spaces().find((s) => (s.machine ?? null) === null && s.active) ?? spaces().find((s) => (s.machine ?? null) === null);
+  const cwd = m ? localFolder : focused()?.cwd || localFolder;
+  const id = `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const props = { chat: id, provider: "pi", cwd };
+  if (m) {
+    try {
+      const r = await hc(["machine", "ls", "--json"]);
+      if (r.code !== 0) throw new Error(r.stderr || r.stdout || `machine ls failed`);
+      const target = JSON.parse(r.stdout).machines?.find((x) => x.name === m)?.target;
+      if (!target) throw new Error(`no machine ${m}`);
+      const [ssh, ...args] = target.split(/\s+/);
+      props.hostEnv = { OMP_CHAT_REMOTE_ARGS: args.join("|"), OMP_CHAT_REMOTE_CWD: remoteCwd || "/root" };
+      if (/[\\/]/.test(ssh)) props.hostEnv.OMP_CHAT_SSH = ssh;
+    } catch (e) {
+      console.log(`omp-chat: ${e?.message ?? e}`);
+      return;
+    }
+  }
+  run("tab.new", { space: localSpace?.id, name: m ? `omp ${m}` : "omp", mod: "omp-chat", props });
+}
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
 const FALLBACK = 60000;
@@ -501,6 +538,14 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
+          .when(hovered && connected, el => el.child(div().id(`machine-chat-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+            .hover(s => s.bg(WALL.hover)).tooltip(`Chat on ${m ?? "this computer"}`)
+            .on_click((_e, cx) => { cx.stop_propagation(); cx.spawn(async () => chatAt(m)); })
+            .child(svg("mods/company-spaces-devvi/chat.svg").size(12).text_color(INK.dim))))
+          .when(hovered && connected, el => el.child(div().id(`machine-omp-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+            .hover(s => s.bg(WALL.hover)).tooltip(`omp on ${m ?? "this computer"}`)
+            .on_click((_e, cx) => { cx.stop_propagation(); ompAt(m); })
+            .child(svg("mods/company-spaces-devvi/terminal.svg").size(12).text_color(INK.dim))))
           .when(hovered && connected, el => el.child(div().id(`machine-add-${lineKey}`).flex_none().px(4).hover(s => s.bg(WALL.hover).text_color(INK.fg))
             .tooltip(`New boutique at ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
@@ -843,7 +888,9 @@ export default class Spaces extends View {
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(INK.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(INK.dim).child("BOUTIQUES")))
-        .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New boutique").on_click(() => run("space.new")).child(plus(INK.muted))))
+        .child(h_flex().gap(2).items_center()
+          .when(!collapsed, el => el.child(div().id("chat-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New chat").on_click(() => run("mod.open", { name: "omp-new-chat" })).child(svg("mods/company-spaces-devvi/chat.svg").size(13).text_color(INK.muted))))
+          .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New boutique").on_click(() => run("space.new")).child(plus(INK.muted)))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
         .children(this.grouped(t, collapsed)));

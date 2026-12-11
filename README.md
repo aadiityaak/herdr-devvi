@@ -12,6 +12,8 @@ https://github.com/aadiityaak/herdr-devvi
 
 The layout is called **herdr-devvi**. If `office`, `file-icons`, or a `company-*` mod already exists, follow the rename rule in `AGENTS.md` and update the layout's `mod` references.
 
+**Optional: [omp-chat](https://github.com/aadiityaak/omp-chat).** The sidebar's chat bubble, the per-machine `>_` (omp TUI) button, the `omp-new-chat` floating block and `ctrl-alt-shift-p` come from that separate repo. Install it for those; without it Herdr reports the missing `omp-new-chat` mod, so drop the floating block or install the mod.
+
 ## What is in here
 
 ```
