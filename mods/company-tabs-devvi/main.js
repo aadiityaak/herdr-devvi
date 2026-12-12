@@ -29,7 +29,7 @@ function label(tab, lead) {
 
 const MONO = "JetBrains Mono";
 // The office stack's children, in the order the scene key cycles them.
-const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"]];
+const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"], ["office-pane-focus", "FOCUS"]];
 // A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
 // [left, right, top, bottom] from the container, so a shape can sit inside another.
 const notch = (c, [l, r, t, b]) => [

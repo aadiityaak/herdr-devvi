@@ -104,6 +104,13 @@
                   "content": {
                     "mod": "office-studio"
                   }
+                },
+                {
+                  "id": "office-pane-focus",
+                  "type": "block",
+                  "content": {
+                    "mod": "office-focus"
+                  }
                 }
               ],
               "active": "office-pane",

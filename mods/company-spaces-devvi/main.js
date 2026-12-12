@@ -666,6 +666,7 @@ export default class Spaces extends View {
     const scene = find(layout(), "office-strip")?.active ?? "";
     const depot = scene === "office-pane-cargo";
     const studio = scene === "office-pane-studio";
+    const focus = scene === "office-pane-focus";
     const staff = [0, 1, 2].flatMap((k) => {
       const a = crew[k]; if (!a) return [];
       const name = ["p-berry", "p-mochi", "p-jazz"][k];
@@ -706,7 +707,7 @@ export default class Spaces extends View {
       .children(art);
     // The room sits in a thin notched frame in the space's own color.
     const TW = W * K + 4, TH = 30 * K + 4;
-    const tile = div().relative().w(TW).h(TH).flex_none().children(pix(soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
+    const tile = focus ? null : div().relative().w(TW).h(TH).flex_none().children(pix(soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
     const activeTab = (w.tabs ?? []).find((t) => t.active) ?? w.tabs?.[0];
     const ps = panes();
     const leadPane = ps.find((p) => p.tab === activeTab?.id && p.terminal) ?? ps.find((p) => (w.tabs ?? []).some((t) => t.id === p.tab) && p.terminal);
@@ -732,7 +733,7 @@ export default class Spaces extends View {
     ];
     const glyph = div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
     return h_flex().size_full().gap(11).items_center().px(4)
-      .child(tile)
+      .when(Boolean(tile), (el) => el.child(tile))
       .child(v_flex().flex_1().min_w(0).gap(3)
         .child(h_flex().gap(6).items_center()
           .child(div().min_w(0).truncate().font_family(PIXEL).font_semibold().text_size(12).text_color(INK.fg).child(w.name))

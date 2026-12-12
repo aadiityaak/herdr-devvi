@@ -27,7 +27,10 @@ mods/devvi-status/           custom 28 px status bar with music mini-player
 mods/company-hotkeys/        shortcut dialog opened from the header
 mods/company-music/          MusicBox player and bottom-bar controls
 mods/file-icons/             file tree with Material icons
-mods/office/                 the office strip
+mods/office/                 the boutique scene
+mods/office-expedition/      the depot scene
+mods/office-studio/          the photo studio scene
+mods/office-focus/           the clean scene (swappable photo, plain staff deck)
 themes/pixel-hq.json         Catppuccin Mocha palette named pixel-hq
 themes/LICENSE-catppuccin-MIT.txt
 backgrounds/wall-dim50.jpg   the dimmed wall behind the work area
