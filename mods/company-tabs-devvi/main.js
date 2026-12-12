@@ -86,27 +86,26 @@ export default class Tabs extends View {
   // The shop floor has three scenes: boutique, depot, studio. One stack, one active child.
   setScene(child, cx) {
     run("layout.select", { stack: "office-strip", child });
-    this.syncHeight();
     cx?.notify?.();
   }
 
-  // The shop floor is 250px tall; FOCUS is a short banner. Applied on a scene change and once at start.
-  syncHeight() {
-    const strip = find(layout(), "office-strip"), office = find(layout(), "office");
-    if (!strip || !office) return;
-    const px = strip.active === "office-pane-focus" ? OFFICE_FOCUS : OFFICE_TALL;
-    if (Math.round(office.size?.px ?? 0) !== px) run("layout.resize", { id: "office", px });
-  }
-
-  // The pane fill is the agent/editor background while terminals are see-through: solid in FOCUS.
-  paintPane() {
-    const want = isFocus() ? PANE_SOLID : PANE_CLEAR;
+  // One layout.set per scene change: height and pane fill land together, so neither undoes the other.
+  // The shop floor is 250 px, FOCUS a 140 px banner; terminals are see-through so the pane fill is
+  // the agent/editor background (solid #060C1A in FOCUS).
+  applyScene() {
+    const focus = isFocus();
+    const px = focus ? OFFICE_FOCUS : OFFICE_TALL;
+    const fill = focus ? PANE_SOLID : PANE_CLEAR;
     const tree = JSON.parse(JSON.stringify(layout()));
     let changed = false;
     const walk = (n) => {
       if (!n) return;
-      if (n.content?.pane && typeof n.content.pane === "object" && n.content.pane.background !== want) {
-        n.content.pane.background = want;
+      if (n.id === "office" && n.size && typeof n.size === "object" && n.size.px !== px) {
+        n.size = { px };
+        changed = true;
+      }
+      if (n.content?.pane && typeof n.content.pane === "object" && n.content.pane.background !== fill) {
+        n.content.pane.background = fill;
         changed = true;
       }
       for (const c of n.children ?? []) walk(c);
@@ -318,8 +317,7 @@ export default class Tabs extends View {
     // Any way the scene changes (radio, key, command, a saved layout at start) keeps the height in step.
     if ((strip?.active ?? null) !== this.lastScene) {
       this.lastScene = strip?.active ?? null;
-      this.syncHeight();
-      this.paintPane();
+      this.applyScene();
     }
     const sceneBar = strip ?  h_flex().id("office-scenes").relative().h(28).pl(10).pr(10).pt(4).pb(6).gap(9).flex_none().items_center()
       .when(!flat, el => el.children([...box(t.raised, t.chrome, t.surface)]))
