@@ -754,7 +754,8 @@ export default class Spaces extends View {
       // One line per space: nothing to reserve, so no row shows an empty band under its name.
       return h_flex().size_full().items_center().gap(8).pl(6).pr(8)
         .child(div().flex_none().size(6).rounded_full().bg(dot ?? INK.dim))
-        .child(div().w(16).flex_none().flex().items_center().justify_center().text_size(12).child(icon))
+        // No leading emoji: no slot either, so the name starts right after the dot instead of a gap.
+        .when(Boolean(icon), (el) => el.child(div().w(16).flex_none().flex().items_center().justify_center().text_size(12).child(icon)))
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(12.5).text_color(INK.fg).child(label))
         .when(Boolean(detail), (el) => el.child(div().flex_none().max_w(150).truncate().text_size(10).text_color(INK.dim).child(detail)));
     }
