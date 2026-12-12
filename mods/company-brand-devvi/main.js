@@ -6,9 +6,14 @@ const MONO = "JetBrains Mono";
 
 // The sidebar is the office's wall: panel seams with dark ink (light) or light ink (dark).
 const DARK = true; // flip to false for the cream wall
-const WALL = DARK
+const WALL_DARK = DARK
   ? { base: "#1e1b27", seam: "#2c2639", band: "#262133", raised: "#2a2439", hover: "#322b45", selected: "#3b3357", surface: "#0f0d15" }
   : { base: "#f8ecdb", seam: "#e6cfb0", band: "#f0dcc2", raised: "#f0dcc2", hover: "#f2e1c9", selected: "#ead7ba", surface: "#d9bd9d" };
+// FOCUS scene: the header and footer go plain #0B132B, no seams, no pixel boxes.
+const WALL_FLAT = { base: "#0B132B", seam: "#0B132B", band: "#0B132B", raised: "#152347", hover: "#1A2C5C", selected: "#1E3368", surface: "#0B132B" };
+let WALL = WALL_DARK;
+let flat = false;
+const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-focus";
 const INK = DARK
   ? { fg: "#ece6f7", muted: "#b0a4c9", dim: "#8b7fa6", ok: "#8fce8b", bad: "#e78ba6", accent: "#f0a8c0" }
   : { fg: "#5b4a5e", muted: "#7a6569", dim: "#8d7672", ok: "#3f7a44", bad: "#a94a4a", accent: "#c2566f" };
@@ -71,9 +76,12 @@ export default class WorkspaceChrome extends View {
   render() {
     const t = theme();
     const collapsed = narrow();
+    flat = isFocus();
+    WALL = flat ? WALL_FLAT : WALL_DARK;
     if (props()?.footer) {
       const row = (id, iconPath, label, action) => h_flex().id(id).relative().h(26).pl(8).pr(10).gap(7).items_center().cursor_pointer()
-        .children(box(WALL.raised, WALL.base, WALL.surface))
+        .when(!flat, (el) => el.children(box(WALL.raised, WALL.base, WALL.surface)))
+        .when(flat, (el) => el.rounded(7).bg(WALL.raised))
         .font_family(MONO).font_bold().text_size(10).text_color(INK.muted)
         .hover(s => s.text_color(INK.fg))
         .when(collapsed, el => el.w(30).px(0).justify_center().tooltip(label))
@@ -81,14 +89,14 @@ export default class WorkspaceChrome extends View {
         .child(svg(iconPath).size(15).flex_none())
         .when(!collapsed, el => el.child(label.toUpperCase()));
       const ready = div().size(6).bg(INK.accent);
-      return v_flex().size_full().relative().children(roundBottom(WALL.base)).child(seams(0, 10)).px(collapsed ? 6 : 8).pt(4).pb(4).gap(3)
+      return v_flex().size_full().relative().children(roundBottom(WALL.base)).when(!flat, (el) => el.child(seams(0, 10))).px(collapsed ? 6 : 8).pt(4).pb(4).gap(3)
         .when(collapsed, el => el.items_center())
         .child(row("settings", "mods/company-brand-devvi/settings.svg", "Settings", () => run("app.settings"))
           .when(Boolean(updates().app.ready), el => el.child(collapsed ? ready.absolute().top(3).right(4) : ready)))
         .child(row("machine", "mods/company-brand-devvi/plus.svg", "Add store", () => run("mod.open", { name: "machine-add" })));
     }
     const logo = image("mods/company-brand-devvi/logo.png").size(34).flex_none();
-    return h_flex().size_full().relative().children(roundTop(WALL.base)).child(seams(10, 0)).pl(collapsed ? 0 : 14).pr(collapsed ? 0 : 10).gap(4).items_center().text_size(13.5)
+    return h_flex().size_full().relative().children(roundTop(WALL.base)).when(!flat, (el) => el.child(seams(10, 0))).pl(collapsed ? 0 : 14).pr(collapsed ? 0 : 10).gap(4).items_center().text_size(13.5)
       .when(collapsed, el => el.justify_center())
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().gap(9).items_center().cursor_pointer()

@@ -32,7 +32,8 @@ function place(s, ps) {
 }
 // A space is one floor: a small pixel room, the name, the branch and who is aboard, and a status dot.
 const CARD = 52;
-const rowHeight = ({ tree }) => (tree ? 28 : CARD);
+const CARD_FLAT = 38;
+const rowHeight = ({ tree }) => (flat ? (tree ? 26 : CARD_FLAT) : (tree ? 28 : CARD));
 const RAIL_CELL = 32;
 const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
@@ -97,9 +98,14 @@ const PASTEL = {
 // The sidebar is the office's wall: panel seams, dark ink (light mode) or light ink (dark mode),
 // so the boutique art and pastel chips sit in the same room as the shop floor.
 const DARK = true; // flip to false for the cream wall
-const WALL = DARK
+const WALL_DARK = DARK
   ? { base: "#1e1b27", seam: "#2c2639", band: "#262133", raised: "#2a2439", hover: "#322b45", selected: "#3b3357", surface: "#0f0d15" }
   : { base: "#f8ecdb", seam: "#e6cfb0", band: "#f0dcc2", raised: "#f0dcc2", hover: "#f2e1c9", selected: "#ead7ba", surface: "#d9bd9d" };
+// FOCUS scene: the sidebar is plain #0B132B, flat chrome, no street, nothing pulses.
+const WALL_FLAT = { base: "#0B132B", seam: "#0B132B", band: "#0B132B", raised: "#152347", hover: "#1A2C5C", selected: "#1E3368", surface: "#0B132B" };
+let WALL = WALL_DARK;
+let flat = false;
+const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-focus";
 const INK = DARK
   ? { fg: "#ece6f7", muted: "#b0a4c9", dim: "#8b7fa6", ok: "#8fce8b", bad: "#e78ba6", accent: "#f0a8c0" }
   : { fg: "#5b4a5e", muted: "#7a6569", dim: "#8d7672", ok: "#3f7a44", bad: "#a94a4a", accent: "#c2566f" };
@@ -164,6 +170,8 @@ const box = (frame, fill, shadow) => [
 // with notched corners (pulsing where you are or where an agent needs you), and a little car
 // that drives past.
 function rail(t, line, h, { stop = null, here = false, last = false, crew = [], stopAt = null, seed = 0 } = {}) {
+  // FOCUS: no road, no car, no pulsing station; the gutter is just a gap.
+  if (flat) return div().relative().w(GUTTER).h(h).flex_none();
   const c = Math.round(stopAt ?? h / 2);
   const blocked = crew.some((a) => a.status === "blocked");
   const end = last ? c : h;
@@ -489,16 +497,19 @@ export default class Spaces extends View {
       const folded = this.folded.has(m);
       const line = connected ? LINES[n % LINES.length] : INK.dim;
       const draw = (r, n) => (collapsed ? this.compact(r, t, line, n, m) : this.row(r, t, line));
-      const bullet = div().relative().w(20).h(20).flex_none().children(pix(line, 20, 20))
-        .child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
-          .child([...(m ?? "this computer")][0].toUpperCase()))
-        .when(!folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
+      const bullet = div().relative().flex_none()
+        .when(flat, (el) => el.size(8).rounded_full().bg(line))
+        .when(!flat, (el) => el.w(20).h(20).children(pix(line, 20, 20)))
+        .when(!flat, (el) => el.child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
+          .child([...(m ?? "this computer")][0].toUpperCase())))
+        .when(!flat && !folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
       const badge = div().absolute().right(0).bottom(2).size(6).border_1().border_color(WALL.base).bg(connected ? INK.ok : INK.dim);
-      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center().text_size(11).text_color(INK.dim)
+      const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : flat ? 10 : 8).gap(7).items_center().text_size(11).text_color(INK.dim)
         .when(collapsed, el => el.mt(at === 0 ? 4 : 12).w(RAIL_CELL).justify_center().tooltip(`${login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"} · ${mine.length} boutique${mine.length === 1 ? "" : "s"} · click to fold`))
         .when(collapsed, el => el.cursor_pointer())
         .when(collapsed && folded, el => el.opacity(0.55))
-        .when(!collapsed, el => el.bg(WALL.band).mb(2).h(30).child(div().absolute().left(0).right(0).bottom(0).h(2).bg(line)))
+        .when(!collapsed && !flat, el => el.bg(WALL.band).mb(2).h(30).child(div().absolute().left(0).right(0).bottom(0).h(2).bg(line)))
+      .when(!collapsed && flat, el => el.mb(4).h(26).child(div().absolute().left(0).right(0).bottom(0).h(1).bg("#1E3368")))
         .hover(s => s.bg(WALL.hover))
         .on_click((_e, cx) => {
           if (renaming) return;
@@ -528,7 +539,7 @@ export default class Spaces extends View {
         .when(!collapsed, el => el.child(bullet))
         .when(collapsed, el => el.child(div().relative().size(26).flex().items_center().justify_center()
           .child(bullet).when(Boolean(m), el => el.child(badge))))
-        .when(!collapsed, el => el.child(div().flex_1().truncate().font_family(MONO).font_bold().text_size(10).text_color(connected ? INK.fg : INK.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()} STORE`))
+        .when(!collapsed, el => el.child(div().flex_1().truncate().when(!flat, (e) => e.font_family(MONO)).font_bold().text_size(10).text_color(connected ? INK.fg : INK.dim).when(!renaming, el => el.child(`${(m ?? "this computer").toUpperCase()}${flat ? "" : " STORE"}`))
           .when(renaming, el => el.child(Input.new(this.renaming.input).h(22).text_size(11).font_family(MONO).text_color(INK.fg))))
           .when(!connected && !rebuilt && !login, el => el.child(div().flex_none().child((machine?.state ?? "asleep").replace(/_/g, " "))))
           .when(rebuilt, el => el.child(h_flex().flex_none().gap(3).items_center()
@@ -549,16 +560,17 @@ export default class Spaces extends View {
           .when(hovered && connected, el => el.child(div().id(`machine-add-${lineKey}`).flex_none().px(4).hover(s => s.bg(WALL.hover).text_color(INK.fg))
             .tooltip(`New boutique at ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
-          .child(div().flex_none().child(`${mine.length} ${mine.length === 1 ? "boutique" : "boutiques"}`))
+          .child(div().flex_none().child(flat ? String(mine.length) : `${mine.length} ${mine.length === 1 ? "boutique" : "boutiques"}`))
           .child(svg(`mods/company-spaces-devvi/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()))
-        .children(cornerCuts());
+        .when(!flat, (el) => el.children(cornerCuts()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
         .text_size(12).text_color(INK.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(WALL.hover).text_color(INK.fg)).on_click(() => run("space.new", { machine: m ?? "" })))
         .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New boutique at ${m ?? "this computer"}`)
           .child(h_flex().size(18).border_1().border_color(INK.dim).items_center().justify_center()
             .child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
-        .when(!collapsed, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new boutique"));
+        .when(!collapsed && !flat, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new boutique"))
+        .when(!collapsed && flat, el => el.h(24).pl(10).text_size(11).child("+ new boutique"));
       if (!collapsed && rebuilt) return [head];
       const cell = collapsed ? railCell : (el) => el;
       const failed = !collapsed && this.renameError?.m === m ? [div().px(8).pl(36).pb(4).flex_none().text_size(11).text_color(INK.bad).child(this.renameError.message)] : [];
@@ -719,11 +731,33 @@ export default class Spaces extends View {
     const dot = blocked > 0 ? PASTEL.blocked.dot : working > 0 ? PASTEL.working.dot : null;
     const chip = (text, key, pulse) => {
       const c = PASTEL[key];
-      const el = h_flex().relative().flex_none().h(20).pl(5).pr(8).pt(3).pb(5).items_center()
-        .children(box(c.edge, c.bg, c.drop))
+      // FOCUS: a flat tag instead of a notched pixel box, and nothing pulses.
+      const el = (flat
+        ? h_flex().relative().flex_none().h(18).px(7).rounded(5).items_center().bg(c.bg)
+        : h_flex().relative().flex_none().h(20).pl(5).pr(8).pt(3).pb(5).items_center().children(box(c.edge, c.bg, c.drop)))
         .font_family(MONO).font_bold().text_size(9).text_color(c.ink).child(text);
-      return pulse ? el.loop("opacity", { from: 0.55, to: 1, period: 900, easing: "ease-in-out" }) : el;
+      return pulse && !flat ? el.loop("opacity", { from: 0.55, to: 1, period: 900, easing: "ease-in-out" }) : el;
     };
+    // FOCUS: one line of type per space — name, then branch and counts as plain muted text.
+    if (flat) {
+      const counts = [
+        blocked ? `${blocked} needs you` : "",
+        working ? `${working} working` : "",
+        done ? `${done} done` : "",
+        idle ? `${idle} break` : "",
+      ].filter(Boolean).join("  ·  ");
+      const detail = [branchLabel, counts].filter(Boolean).join("  ·  ");
+      // A leading emoji stays where the person put it, in a fixed slot, so every name starts at one x.
+      const lead = /^([\p{Extended_Pictographic}\uFE0F\u200D]+)\s*/u.exec(w.name);
+      const icon = lead?.[1] ?? "";
+      const label = lead ? w.name.slice(lead[0].length) : w.name;
+      // One line per space: nothing to reserve, so no row shows an empty band under its name.
+      return h_flex().size_full().items_center().gap(8).pl(6).pr(8)
+        .child(div().flex_none().size(6).rounded_full().bg(dot ?? INK.dim))
+        .child(div().w(16).flex_none().flex().items_center().justify_center().text_size(12).child(icon))
+        .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(12.5).text_color(INK.fg).child(label))
+        .when(Boolean(detail), (el) => el.child(div().flex_none().max_w(150).truncate().text_size(10).text_color(INK.dim).child(detail)));
+    }
     // Most urgent first, so a narrow card loses the least important chip.
     const chips = [
       ...(blocked > 0 ? [chip(`${blocked} needs you`, "blocked", true)] : []),
@@ -731,15 +765,17 @@ export default class Spaces extends View {
       ...(done > 0 ? [chip(`${done} sold`, "done")] : []),
       ...(idle > 0 ? [chip(`${idle} break`, "idle")] : []),
     ];
-    const glyph = div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
+    const glyph = flat
+      ? div().relative().size(4).flex_none().rounded_full().bg("#89b4fa")
+      : div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
     return h_flex().size_full().gap(11).items_center().px(4)
       .when(Boolean(tile), (el) => el.child(tile))
       .child(v_flex().flex_1().min_w(0).gap(3)
         .child(h_flex().gap(6).items_center()
-          .child(div().min_w(0).truncate().font_family(PIXEL).font_semibold().text_size(12).text_color(INK.fg).child(w.name))
+          .child(div().min_w(0).truncate().when(!flat, (el) => el.font_family(PIXEL)).font_semibold().text_size(12).text_color(INK.fg).child(w.name))
           .when(Boolean(dot), (el) => {
-            const d = div().flex_none().size(7).bg(dot);
-            return el.child(blocked > 0 ? d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }) : d);
+            const d = div().flex_none().size(7).when(flat, (e) => e.rounded_full()).bg(dot);
+            return el.child(blocked > 0 && !flat ? d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }) : d);
           }))
         .when(Boolean(branchLabel) || g?.ahead > 0 || g?.behind > 0, (el) => el.child(
           h_flex().gap(5).items_center().text_size(10.5).font_family(MONO).text_color(INK.dim)
@@ -764,6 +800,7 @@ export default class Spaces extends View {
       .h(cardH)
       .flex_none()
       .items_center()
+      .when(flat, (el) => el.rounded(8))
       .when(!on, (el) => el.hover((s) => s.bg(WALL.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -811,17 +848,19 @@ export default class Spaces extends View {
       .px(8)
       .flex_none()
       .items_start()
-      .when(on, (el) => el.bg(WALL.selected).child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line)))
-      .child(rail(t, line, cardH, {
+      .when(flat, (el) => el.px(4))
+      .when(on, (el) => el.when(!flat, (e) => e.bg(WALL.selected).child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line)))
+        .when(flat, (e) => e.rounded(8).bg(WALL.selected)))
+      .when(!flat, (el) => el.child(rail(t, line, cardH, {
         stop: tree ? null : "station",
         stopAt: tree ? null : cardH / 2,
         here: on,
         seed: i,
         crew: tree ? [] : this.crew?.get(w.id) ?? [],
-      }))
+      })))
       .child(v_flex().flex_1().min_w(0)
         .child(card))
-      .children(cornerCuts());
+      .when(!flat, (el) => el.children(cornerCuts()));
   }
 
   compact({ w }, t, line, n, machine) {
@@ -847,14 +886,15 @@ export default class Spaces extends View {
       .mb(1)
       .justify_center()
       .items_center()
-      .children(pix(w.active ? WALL.selected : "#00000000", RAIL_CELL, 26))
+      .when(!flat, (el) => el.children(pix(w.active ? WALL.selected : "#00000000", RAIL_CELL, 26)))
+      .when(flat && w.active, (el) => el.rounded(7).bg(WALL.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(WALL.hover)))
       .tooltip(`${w.name}${machine ? ` · ${machine}` : ""} · ${crew.length ? `${crew.length} agent${crew.length === 1 ? "" : "s"}` : "terminal"}`)
       .on_click(() => run("space.select", { id: w.id }))
       .child(glyph)
       .child(div().absolute().left(1).top(4).bottom(4).w(2).bg(w.active ? line : soften(line, 0.2)))
       .when(Boolean(dot), (el) => el.child(div().absolute().right(4).bottom(1).size(5).bg(dot)
-        .when(status === "blocked", (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" })))));
+        .when(status === "blocked" && !flat, (d) => d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" })))));
   }
 
   render() {
@@ -872,7 +912,7 @@ export default class Spaces extends View {
       const lines = new Set([null, ...sp.map((x) => x.machine ?? null), ...this.machines.map((m) => m.name), ...Object.keys(this.reconnecting)]);
       const open = sp.filter((x) => !this.folded.has(x.machine ?? null));
       const heads = [...lines].reduce((sum, m) => sum + (this.folded.has(m) ? 32 : 60), 0);
-      const want = Math.max(100, Math.min(380, 31 + open.length * (CARD + 2) + 20 + heads));
+      const want = Math.max(100, Math.min(380, 31 + open.length * ((flat ? CARD_FLAT : CARD) + 2) + 20 + heads));
       if (this.appliedPx !== want) { this.appliedPx = want; run("layout.resize", { id: "spaces", px: want }); }
     }
     const ids = new Set(sp.map(p => p.id));
@@ -885,7 +925,9 @@ export default class Spaces extends View {
       changed = true;
     }
     if (changed) setShared("space.colors", kept);
-    return v_flex().size_full().min_h(0).bg(WALL.base).relative().child(seams()).text_size(13)
+    flat = isFocus();
+    WALL = flat ? WALL_FLAT : WALL_DARK;
+    return v_flex().size_full().min_h(0).bg(WALL.base).relative().when(!flat, (el) => el.child(seams())).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(INK.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(INK.dim).child("BOUTIQUES")))

@@ -28,6 +28,13 @@ function label(tab, lead) {
 }
 
 const MONO = "JetBrains Mono";
+// FOCUS: flat chrome and default type; its strip is a 140px banner, the shop scenes keep 250.
+const FLAT = { bar: "#0B132B", tile: "#152347", on: "#1E3368", line: "#ffb6c1" };
+const OFFICE_FOCUS = 140, OFFICE_TALL = 250;
+// FOCUS: the agent/editor area is one solid navy, darker than the sidebar; other scenes keep the see-through pane.
+const PANE_SOLID = "#060C1A", PANE_CLEAR = "#1e1e2e40";
+let flat = false;
+const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-focus";
 // The office stack's children, in the order the scene key cycles them.
 const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"], ["office-pane-focus", "FOCUS"]];
 // A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
@@ -79,7 +86,33 @@ export default class Tabs extends View {
   // The shop floor has three scenes: boutique, depot, studio. One stack, one active child.
   setScene(child, cx) {
     run("layout.select", { stack: "office-strip", child });
+    this.syncHeight();
     cx?.notify?.();
+  }
+
+  // The shop floor is 250px tall; FOCUS is a short banner. Applied on a scene change and once at start.
+  syncHeight() {
+    const strip = find(layout(), "office-strip"), office = find(layout(), "office");
+    if (!strip || !office) return;
+    const px = strip.active === "office-pane-focus" ? OFFICE_FOCUS : OFFICE_TALL;
+    if (Math.round(office.size?.px ?? 0) !== px) run("layout.resize", { id: "office", px });
+  }
+
+  // The pane fill is the agent/editor background while terminals are see-through: solid in FOCUS.
+  paintPane() {
+    const want = isFocus() ? PANE_SOLID : PANE_CLEAR;
+    const tree = JSON.parse(JSON.stringify(layout()));
+    let changed = false;
+    const walk = (n) => {
+      if (!n) return;
+      if (n.content?.pane && typeof n.content.pane === "object" && n.content.pane.background !== want) {
+        n.content.pane.background = want;
+        changed = true;
+      }
+      for (const c of n.children ?? []) walk(c);
+    };
+    walk(tree);
+    if (changed) run("layout.set", { layout: tree });
   }
 
   // The scene key cycles them in order.
@@ -182,6 +215,7 @@ export default class Tabs extends View {
 
   render() {
     const t = theme();
+    flat = isFocus();
     const space = spaces().find(p => p.active);
     let shown = space?.tabs ?? [];
     // Until Herdr reports the move, show the order the drop asked for, so nothing jumps back for a frame.
@@ -211,16 +245,20 @@ export default class Tabs extends View {
     }
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, glyph, action) => div().id(id).relative().size(28).flex_none().flex().items_center().justify_center()
-      .children(box(t.raised, t.chrome, t.surface)).font_family(MONO).font_bold().text_size(11).text_color(t.muted)
+      .when(!flat, el => el.children(box(t.raised, t.chrome, t.surface)))
+      .when(flat, el => el.rounded(7).bg(FLAT.tile))
+      .when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(t.muted)
       .hover(s => s.text_color(t.foreground))
-      .on_mouse_down("left", stop).on_click(action).child(glyph === "+" ? plus(t.accent) : glyph);
+      .on_mouse_down("left", stop).on_click(action)
+      .child(glyph === "+" ? (flat ? div().text_size(15).text_color(t.muted).child("+") : plus(t.accent)) : glyph);
     const item = (c, i) => {
       const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
       const program = lead?.program;
       const name = label(c, lead);
       const dragged = d?.moved && d.id === c.id;
       return h_flex().id(`tab-${c.id}`).relative().left(dragged ? 0 : shift(c, i) / z).h(32).pl(9).pr(11).pt(4).pb(6).gap(7).items_center().flex_none()
-        .children([...box(c.active ? t.muted : t.raised, c.active ? t.raised : t.chrome, t.surface), ...(c.active ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])])
+        .when(!flat, el => el.children([...box(c.active ? t.muted : t.raised, c.active ? t.raised : t.chrome, t.surface), ...(c.active ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
+        .when(flat, el => el.rounded(7).bg(c.active ? FLAT.on : FLAT.tile))
         // A rename or status dot on this or an earlier tab can push the active one out.
         .on_size_change((size, cx) => { this.widths[c.id] = size.width; if (i <= active) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .when(d?.moved ? !dragged : this.settle?.id === c.id, el => el.transition("left", { duration: 180, easing: "ease-out" }))
@@ -229,13 +267,15 @@ export default class Tabs extends View {
         .on_mouse_up("left", () => { const g = this.drag ?? this.last; if (g?.id === c.id && !g.moved) run("tab.select", { id: c.id }); })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
         .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(c.active ? t.accent : t.muted) : image(program.icon).size(14)))
-        .child(div().max_w(170).truncate().font_family(MONO).font_bold().text_size(11).text_color(c.active ? t.foreground : t.muted).child(c.zoomed ? `${name} Z` : name))
-        .when(c.status === "working", el => el.child(spinner(t.working, this.frame)))
-        .when(c.status === "blocked", el => el.child(bang(t.blocked)))
-        .when(c.status === "done", el => el.child(tick(t.done)))
+        .child(div().max_w(170).truncate().when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(c.active ? t.foreground : t.muted).child(c.zoomed ? `${name} Z` : name))
+        .when(c.status === "working" && !flat, el => el.child(spinner(t.working, this.frame)))
+        .when(c.status === "blocked" && !flat, el => el.child(bang(t.blocked)))
+        .when(c.status === "done" && !flat, el => el.child(tick(t.done)))
+        .when(flat && Boolean(c.status), el => el.child(div().size(6).rounded_full().bg(t[c.status] ?? t.muted)))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).flex_none().relative().w(8).h(8).cursor_pointer().on_mouse_down("left", stop)
           .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
-          .children(cross(t.muted, 8))));
+          .when(!flat, el => el.children(cross(t.muted, 8)))
+          .when(flat, el => el.child(div().text_size(12).text_color(t.muted).child("×")))));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
@@ -248,8 +288,9 @@ export default class Tabs extends View {
     const panelButton = (id, text) => {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).relative().h(28).pl(9).pr(11).pt(4).pb(6).flex_none().items_center()
-        .children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])])
-        .font_family(MONO).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
+        .when(!flat, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
+        .when(flat, el => el.rounded(7).bg(on ? FLAT.on : FLAT.tile))
+        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
         .on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
@@ -263,8 +304,9 @@ export default class Tabs extends View {
       if (!office) return null;
       const on = !office.hidden;
       return h_flex().id("office-toggle").relative().h(28).pl(9).pr(11).pt(4).pb(6).gap(6).flex_none().items_center()
-        .children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])])
-        .font_family(MONO).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
+        .when(!flat, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
+        .when(flat, el => el.rounded(7).bg(on ? FLAT.on : FLAT.tile))
+        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
         .on_mouse_down("left", stop)
         .tooltip("Show or hide the shop floor (ctrl-shift-i)")
         .on_click(() => run("layout.toggle", { id: "office" }))
@@ -273,12 +315,19 @@ export default class Tabs extends View {
     })();
     // The shop floor's scene: a radio group, one dot per scene in the office stack.
     const strip = find(root, "office-strip");
-    const sceneBar = strip ? h_flex().id("office-scenes").relative().h(28).pl(10).pr(10).pt(4).pb(6).gap(9).flex_none().items_center()
-      .children([...box(t.raised, t.chrome, t.surface)])
+    // Any way the scene changes (radio, key, command, a saved layout at start) keeps the height in step.
+    if ((strip?.active ?? null) !== this.lastScene) {
+      this.lastScene = strip?.active ?? null;
+      this.syncHeight();
+      this.paintPane();
+    }
+    const sceneBar = strip ?  h_flex().id("office-scenes").relative().h(28).pl(10).pr(10).pt(4).pb(6).gap(9).flex_none().items_center()
+      .when(!flat, el => el.children([...box(t.raised, t.chrome, t.surface)]))
+      .when(flat, el => el.rounded(8).bg(FLAT.tile))
       .children(SCENES.filter(([child]) => find(strip, child)).map(([child, label]) => {
         const on = strip.active === child;
         return h_flex().id(`scene-${child}`).gap(5).items_center().cursor_pointer()
-          .font_family(MONO).font_bold().text_size(10).text_color(on ? t.foreground : t.muted)
+          .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted)
           .hover(s => s.text_color(t.foreground))
           .on_mouse_down("left", stop)
           .tooltip(`Show the ${label.toLowerCase()} (alt-shift-e cycles)`)
@@ -287,7 +336,8 @@ export default class Tabs extends View {
             .when(on, (el) => el.child(div().size(3).rounded_full().bg(t.accent))))
           .child(label);
       })) : null;
-    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(t.chrome).border_b(1).border_color(t.surface)
+    return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(flat ? FLAT.bar : t.chrome)
+      .when(!flat, el => el.border_b(1).border_color(t.surface))
       .on_window_mouse_move((e, cx) => this.dragMove(e, cx))
       .on_window_mouse_up("left", (_e, cx) => this.dragEnd(cx))
       .on_scroll_wheel(e => this.wheel(e))
@@ -304,8 +354,8 @@ export default class Tabs extends View {
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
       .when(enabled.includes("files"), el => el.child(panelButton("files", "Catalog")))
       .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Fittings")))
-      .when(w?.buttons, el => el.child(button("minimize", w.platform === "windows" ? svg("mods/company-tabs-devvi/win-min.svg").size(14) : "−", () => run("window.minimize")))
-        .child(button("maximize", w.platform === "windows" ? svg(`mods/company-tabs-devvi/${w.maximized ? "win-restore" : "win-max"}.svg`).size(14) : "□", () => run("window.maximize")))
-        .child(button("close-window", w.platform === "windows" ? svg("mods/company-tabs-devvi/win-close.svg").size(14) : svg("mods/company-pane/close.svg").size(13), () => run("window.close"))));
+      .when(w?.buttons, el => el.child(button("minimize", flat ? "−" : w.platform === "windows" ? svg("mods/company-tabs-devvi/win-min.svg").size(14) : "−", () => run("window.minimize")))
+        .child(button("maximize", flat ? "□" : w.platform === "windows" ? svg(`mods/company-tabs-devvi/${w.maximized ? "win-restore" : "win-max"}.svg`).size(14) : "□", () => run("window.maximize")))
+        .child(button("close-window", flat ? "×" : w.platform === "windows" ? svg("mods/company-tabs-devvi/win-close.svg").size(14) : svg("mods/company-pane/close.svg").size(13), () => run("window.close"))));
   }
 }
