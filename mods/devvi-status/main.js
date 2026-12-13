@@ -7,6 +7,7 @@ const MONO = "JetBrains Mono, Menlo, monospace";
 const FLAT = { background: "#1A1A1D", chrome: "#1A1A1D", border: "#2E2E33", foreground: "#E7E4DE", muted: "#A9A49B", dim: "#88827A", hover: "#2B2B30", blocked: "#E09A94" };
 const findId = (n, id) => n?.id === id ? n : (n?.children ?? []).reduce((hit, c) => hit ?? findId(c, id), null);
 const isFocus = () => findId(layout(), "office-strip")?.active === "office-pane-focus";
+const isStudio = () => findId(layout(), "office-strip")?.active === "office-pane-studio";
 
 function formatShortcut(keys, mac) {
   const labels = mac
@@ -233,7 +234,8 @@ export default class WorkspaceStatus extends View {
 
   render() {
     const flat = isFocus();
-    const t = flat ? FLAT : theme();
+    const studio = isStudio();
+    const t = flat ? FLAT : studio ? { ...theme(), background: "#0E0D0F", chrome: "#0E0D0F", border: "#2A2426", foreground: "#EDE6DF", muted: "#A99E96", dim: "#878076", hover: "#221D21", accent: "#D65A4A" } : theme();
     const space = spaces().find(s => s.active);
     const list = agents();
     const count = (status) => list.filter(a => a.status === status).length;

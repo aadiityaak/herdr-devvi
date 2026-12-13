@@ -12,7 +12,9 @@ const FLAT = {
 let flat = false;
 const findId = (n, id) => n?.id === id ? n : (n?.children ?? []).reduce((hit, c) => hit ?? findId(c, id), null);
 const isFocus = () => findId(layout(), "office-strip")?.active === "office-pane-focus";
+const isStudio = () => findId(layout(), "office-strip")?.active === "office-pane-studio";
 
+const dot = (c) => div().flex_none().size(6).rounded_full().bg(c);
 const notch = (c, [l, r, t, b]) => [
   div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
   div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
@@ -107,8 +109,10 @@ export default class CompanyPane extends View {
   }
 
   render(cx) {
-    const t = theme();
     flat = isFocus();
+    const studio = isStudio();
+    const flatLook = flat || studio;
+    const t = studio ? { ...theme(), background: "#141114", chrome: "#141114", border: "#2A2426", foreground: "#EDE6DF", muted: "#A99E96", dim: "#878076", hover: "#221D21", accent: "#D65A4A" } : theme();
     const p = this.me();
     if (!p) return div();
     const st = p.status;
@@ -116,7 +120,10 @@ export default class CompanyPane extends View {
     const species = agentOf(p.program?.key)?.species ?? null;
     const bottom = paneFrame(layout())?.header?.position === "bottom";
     const H = 30;
-    const avatar = species
+    const avatar = studio
+      ? div().flex_none().size(24).flex().items_center().justify_center().rounded(6).bg("#191619")
+          .child(dot(st === "blocked" ? "#D65A4A" : st === "working" ? "#7FB4D8" : st === "done" ? "#9BC98F" : "#878076"))
+      : species
       ? div().flex_none().w(duckWidth(H)).h(H).child(duckMood(mood(st ?? "idle"), H, { species }))
       : div().flex_none().size(24).relative().flex().items_center().justify_center()
           .when(!flat, el => el.children(box(t.raised, t.chrome, t.surface)))
@@ -125,17 +132,19 @@ export default class CompanyPane extends View {
     const custom = (shared("pixel-hq.names") ?? {})[pane] ?? {};
     const title = custom.name ?? ((((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name) || "shell");
     const chip = (text, color, iconEl, raw) => h_flex().flex_none().gap(5).px(7).h(20).items_center().relative()
-      .when(!flat, el => el.children(notch(color + "22", [0, 0, 0, 0])))
-      .when(!flat, el => el.child(div().absolute().left(1).right(1).top(0).h(1).bg(color + "66")))
-      .when(!flat, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg(color + "66")))
-      .when(!flat, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg(color + "66")))
-      .when(!flat, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg(color + "66")))
-      .when(flat, el => el.rounded(5).bg(color + "22"))
-      .when(!flat, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(color)
+      .when(!flatLook, el => el.children(notch(color + "22", [0, 0, 0, 0])))
+      .when(!flatLook, el => el.child(div().absolute().left(1).right(1).top(0).h(1).bg(color + "66")))
+      .when(!flatLook, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg(color + "66")))
+      .when(!flatLook, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg(color + "66")))
+      .when(!flatLook, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg(color + "66")))
+      .when(flatLook, el => el.rounded(5).bg(color + "22"))
+      .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(color)
       .when(Boolean(iconEl), el => el.child(iconEl))
       .child(raw ? text : text.toUpperCase());
     const S = flat
       ? { working: "#7FB2E0", blocked: "#E09A94", done: "#A9C98F", idle: "#88827A" }
+      : studio
+      ? { working: "#7FB4D8", blocked: "#D65A4A", done: "#9BC98F", idle: "#878076" }
       : { working: "#89b4fa", blocked: t.blocked ?? "#e8744f", done: t.done ?? "#8ec07c", idle: t.dim ?? "#9a8f86" };
     // hc terminal address (same as $HC_TERMINAL_ID in that pane), shown left of the status chip
     // Double-click copies the address to the clipboard; the chip says "copied" for a moment.
@@ -151,9 +160,9 @@ export default class CompanyPane extends View {
             cx.timer.after(1200, (cx) => { if (this.copied === pane) { this.copied = null; cx.notify(); } });
           })
       : null;
-    const status = st === "working" ? chip("typing", S.working, spinner(S.working, this.frame))
-      : st === "blocked" ? chip("needs you", S.blocked, bang(S.blocked))
-      : st === "done" ? chip("shipped", S.done, tick(S.done))
+    const status = st === "working" ? chip("typing", S.working, studio ? dot(S.working) : spinner(S.working, this.frame))
+      : st === "blocked" ? chip("needs you", S.blocked, studio ? dot(S.blocked) : bang(S.blocked))
+      : st === "done" ? chip("shipped", S.done, studio ? dot(S.done) : tick(S.done))
       : species ? chip("on break", S.idle) : null;
     const edit = (field, el, width) => this.editing?.pane === pane && this.editing.field === field
       ? div().id(`pe-${pane}-${field}`).flex_none().w(width).h(22).px(6).flex().items_center().relative()
@@ -178,18 +187,18 @@ export default class CompanyPane extends View {
       .on_click(() => run("pane.focus", { pane }))
       .child(avatar)
       .child(h_flex().flex_none().gap(7).items_center()
-        .child(edit("name", div().id(`pn-${pane}`).truncate().max_w(220).px(3).when(!flat, el => el.font_family(MONO)).font_bold().text_size(12).text_color(flat ? FLAT.ink : t.foreground).child(title), 170))
+        .child(edit("name", div().id(`pn-${pane}`).truncate().max_w(220).px(3).when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(12).text_color(flat ? FLAT.ink : t.foreground).child(title), 170))
         .child(edit("role", div().id(`pr-${pane}`).flex_none().px(6).h(18).flex().items_center().relative()
-          .when(!flat, el => el.children(notch("#89b4fa22", [0, 0, 0, 0])))
-          .when(!flat, el => el.child(div().absolute().left(1).right(1).top(0).h(1).bg("#89b4fa66")))
-          .when(!flat, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg("#89b4fa66")))
-          .when(!flat, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg("#89b4fa66")))
-          .when(!flat, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg("#89b4fa66")))
-          .when(flat, el => el.rounded(5).bg(FLAT.accent + "22"))
-          .when(!flat, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(flat ? FLAT.ink : "#b4befe")
+          .when(!flatLook, el => el.children(notch(studio ? "#D65A4A22" : "#89b4fa22", [0, 0, 0, 0])))
+          .when(!flatLook, el => el.child(div().absolute().left(1).right(1).top(0).h(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
+          .when(!flatLook, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
+          .when(!flatLook, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
+          .when(!flatLook, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
+          .when(flatLook, el => el.rounded(5).bg(studio ? "#D65A4A22" : FLAT.accent + "22"))
+          .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(flat ? FLAT.ink : studio ? t.accent : "#b4befe")
           .child((custom.role ?? ROLE(p)).toUpperCase()), 120)))
       .when(Boolean(termId), el => el.child(termId))
-      .child(div().flex_1().truncate().when(!flat, el => el.font_family(MONO)).text_size(11).text_color(flat ? FLAT.dim : t.dim).child(folder(p.cwd)))
+      .child(div().flex_1().truncate().when(!flatLook, el => el.font_family(MONO)).text_size(11).text_color(flat ? FLAT.dim : t.dim).child(folder(p.cwd)))
       .when(Boolean(status), el => el.child(status))
       .when(this.hovered, el => el
         .child(this.button(t, `ph-r-${pane}`, "split-right", "pane.split", { direction: "right", pane }))

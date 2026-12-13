@@ -11,8 +11,8 @@ const WALL_DARK = DARK
   : { base: "#f8ecdb", seam: "#e6cfb0", band: "#f0dcc2", raised: "#f0dcc2", hover: "#f2e1c9", selected: "#ead7ba", surface: "#d9bd9d" };
 // FOCUS scene: the header and footer go plain graphite, no seams, no pixel boxes.
 const WALL_FLAT = { base: "#1A1A1D", seam: "#1A1A1D", band: "#1A1A1D", raised: "#232326", hover: "#2B2B30", selected: "#34343A", surface: "#101012" };
-// STUDIO scene: header and footer sit on the same solid deep blue as the wall.
-const WALL_STUDIO = { base: "#0B132B", seam: "#0B132B", band: "#0B132B", raised: "#152347", hover: "#1A2C5C", selected: "#1E3368", surface: "#071022" };
+// STUDIO scene: header and footer sit on the same darkroom wall as the sidebar.
+const WALL_STUDIO = { base: "#0E0D0F", seam: "#0E0D0F", band: "#141114", raised: "#191619", hover: "#221D21", selected: "#2A2327", surface: "#080708" };
 let WALL = WALL_DARK;
 let flat = false;
 let solid = false;
@@ -23,6 +23,7 @@ const INK_DARK = DARK
   ? { fg: "#ece6f7", muted: "#b0a4c9", dim: "#8b7fa6", ok: "#8fce8b", bad: "#e78ba6", accent: "#f0a8c0" }
   : { fg: "#5b4a5e", muted: "#7a6569", dim: "#8d7672", ok: "#3f7a44", bad: "#a94a4a", accent: "#c2566f" };
 const INK_FLAT = { fg: "#E7E4DE", muted: "#A9A49B", dim: "#88827A", ok: "#A9C98F", bad: "#E09A94", accent: "#E2B268" };
+const INK_STUDIO = { fg: "#EDE6DF", muted: "#A99E96", dim: "#878076", ok: "#9BC98F", bad: "#E58A7E", accent: "#D65A4A" };
 let INK = INK_DARK;
 const seams = (top = 0, bottom = 0) => div().absolute().left(0).right(0).top(top).bottom(bottom).overflow_hidden()
   .children(Array.from({ length: 24 }, (_, i) => div().absolute().left(14 + i * 28).top(0).bottom(0).w(1).bg(WALL.seam)));
@@ -86,11 +87,11 @@ export default class WorkspaceChrome extends View {
     flat = isFocus();
     solid = flat || isStudio();
     WALL = flat ? WALL_FLAT : solid ? WALL_STUDIO : WALL_DARK;
-    INK = flat ? INK_FLAT : INK_DARK;
+    INK = flat ? INK_FLAT : solid ? INK_STUDIO : INK_DARK;
     if (props()?.footer) {
       const row = (id, iconPath, label, action) => h_flex().id(id).relative().h(26).pl(8).pr(10).gap(7).items_center().cursor_pointer()
-        .when(!flat, (el) => el.children(box(WALL.raised, WALL.base, WALL.surface)))
-        .when(flat, (el) => el.bg(WALL.raised))
+        .when(!solid, (el) => el.children(box(WALL.raised, WALL.base, WALL.surface)))
+        .when(solid, (el) => el.bg(WALL.raised))
         .font_family(MONO).font_bold().text_size(10).text_color(INK.muted)
         .hover(s => s.text_color(INK.fg))
         .when(collapsed, el => el.w(30).px(0).justify_center().tooltip(label))
@@ -98,14 +99,14 @@ export default class WorkspaceChrome extends View {
         .child(svg(iconPath).size(15).flex_none())
         .when(!collapsed, el => el.child(label.toUpperCase()));
       const ready = div().size(6).bg(INK.accent);
-      return v_flex().size_full().relative().children(flat ? [] : roundBottom(WALL.base)).when(flat, el => el.bg(WALL.base)).when(!solid, (el) => el.child(seams(0, 10))).px(collapsed ? 6 : 8).pt(4).pb(4).gap(3)
+      return v_flex().size_full().relative().children(solid ? [] : roundBottom(WALL.base)).when(solid, el => el.bg(WALL.base)).when(!solid, (el) => el.child(seams(0, 10))).px(collapsed ? 6 : 8).pt(4).pb(4).gap(3)
         .when(collapsed, el => el.items_center())
         .child(row("settings", "mods/company-brand-devvi/settings.svg", "Settings", () => run("app.settings"))
           .when(Boolean(updates().app.ready), el => el.child(collapsed ? ready.absolute().top(3).right(4) : ready)))
         .child(row("machine", "mods/company-brand-devvi/plus.svg", "Add store", () => run("mod.open", { name: "machine-add" })));
     }
     const logo = image("mods/company-brand-devvi/logo.png").size(34).flex_none();
-    return h_flex().size_full().relative().children(flat ? [] : roundTop(WALL.base)).when(flat, el => el.bg(WALL.base)).when(!solid, (el) => el.child(seams(10, 0))).pl(collapsed ? 0 : 14).pr(collapsed ? 0 : 10).gap(4).items_center().text_size(13.5)
+    return h_flex().size_full().relative().children(solid ? [] : roundTop(WALL.base)).when(solid, el => el.bg(WALL.base)).when(!solid, (el) => el.child(seams(10, 0))).pl(collapsed ? 0 : 14).pr(collapsed ? 0 : 10).gap(4).items_center().text_size(13.5)
       .when(collapsed, el => el.justify_center())
       .when(window()?.platform === "macos" && !window()?.fullscreen && !collapsed, el => el.pl(76))
       .when(!collapsed, el => el.child(h_flex().flex_1().gap(9).items_center().cursor_pointer()
