@@ -246,7 +246,7 @@ export default class WorkspaceStatus extends View {
     const music = this.musicBar(t, flat);
     const stat = (text, color, extra) => {
       const row = h_flex().gap(5).items_center().flex_none()
-        .child(div().size(6).rounded(3).bg(color)).child(div().child(text));
+        .child(div().size(6).bg(color)).child(div().child(text));
       return extra ? row.id(extra.id).cursor_pointer().hover(s => s.bg(t.hover)).tooltip(extra.tip).on_click(extra.action) : row;
     };
     return h_flex().size_full().px(14).gap(16).items_center().bg(t.chrome).border_t(1).border_color(t.border).text_size(11.8).text_color(t.muted)

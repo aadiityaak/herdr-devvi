@@ -120,23 +120,23 @@
                   }
                 }
               ],
-              "active": "office-pane-focus",
+              "active": "office-pane-studio",
               "size": {
                 "weight": 1
               },
               "corners": {
                 "radii": [
-                  0,
-                  0,
-                  0,
-                  0
+                  10,
+                  10,
+                  10,
+                  10
                 ],
                 "outside": "canvas"
               }
             }
           ],
           "size": {
-            "px": 140
+            "px": 250
           },
           "min": 170,
           "max": 520,
@@ -163,7 +163,7 @@
                     "height": 40,
                     "position": "top"
                   },
-                  "background": "#121214",
+                  "background": "#120F10CC",
                   "radius": 10,
                   "gap": 8,
                   "lone": true

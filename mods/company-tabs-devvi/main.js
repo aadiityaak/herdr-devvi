@@ -43,13 +43,10 @@ const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-fo
 const isStudio = () => find(layout(), "office-strip")?.active === "office-pane-studio";
 // The office stack's children, in the order the scene key cycles them.
 const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"], ["office-pane-focus", "FOCUS"]];
-// A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
+// A plain rectangle; insets are
 // [left, right, top, bottom] from the container, so a shape can sit inside another.
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-// A pixel box: a 2px frame and a hard 2px shadow, both notched. The container leaves the
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+// A square box: a 2px frame and a hard 2px shadow. The container leaves the
 // shadow's 2px on its right and bottom; the content sits 2px inside the frame.
 const box = (frame, fill, shadow) => [
   ...notch(shadow, [2, 0, 2, 0]),
@@ -259,7 +256,7 @@ export default class Tabs extends View {
     const stop = (_e, cx) => cx.stop_propagation();
     const button = (id, glyph, action) => div().id(id).relative().size(28).flex_none().flex().items_center().justify_center()
       .when(!flatLook, el => el.children(box(t.raised, t.chrome, t.surface)))
-      .when(flatLook, el => el.rounded(7).bg(flat ? FLAT.tile : "#191619"))
+      .when(flatLook, el => el.bg(flat ? FLAT.tile : "#191619"))
       .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(11).text_color(flat ? FLAT.muted : t.muted)
       .hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
       .on_mouse_down("left", stop).on_click(action)
@@ -272,7 +269,7 @@ export default class Tabs extends View {
       const dragged = d?.moved && d.id === c.id;
       return h_flex().id(`tab-${c.id}`).relative().left(dragged ? 0 : shift(c, i) / z).h(32).pl(9).pr(11).pt(4).pb(6).gap(7).items_center().flex_none()
         .when(!flatLook, el => el.children([...box(c.active ? t.muted : t.raised, c.active ? t.raised : t.chrome, t.surface), ...(c.active ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
-        .when(flatLook, el => el.rounded(7).bg(c.active ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
+        .when(flatLook, el => el.bg(c.active ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
         // A rename or status dot on this or an earlier tab can push the active one out.
         .on_size_change((size, cx) => { this.widths[c.id] = size.width; if (i <= active) { this.scroll.scroll_to_item(active); cx.notify(); } })
         .when(d?.moved ? !dragged : this.settle?.id === c.id, el => el.transition("left", { duration: 180, easing: "ease-out" }))
@@ -285,7 +282,7 @@ export default class Tabs extends View {
         .when(c.status === "working" && !flat && !studio, el => el.child(spinner(t.working, this.frame)))
         .when(c.status === "blocked" && !flat && !studio, el => el.child(bang(t.blocked)))
         .when(c.status === "done" && !flat && !studio, el => el.child(tick(t.done)))
-        .when((flat || studio) && Boolean(c.status), el => el.child(div().size(6).rounded_full().bg(studio ? (c.status === "working" ? "#7FB4D8" : c.status === "blocked" ? "#D65A4A" : c.status === "done" ? "#9BC98F" : t.muted) : (t[c.status] ?? t.muted))))
+        .when((flat || studio) && Boolean(c.status), el => el.child(div().size(6).bg(studio ? (c.status === "working" ? "#7FB4D8" : c.status === "blocked" ? "#D65A4A" : c.status === "done" ? "#9BC98F" : t.muted) : (t[c.status] ?? t.muted))))
         .when(c.active, el => el.child(div().id(`close-${c.id}`).flex_none().relative().w(8).h(8).cursor_pointer().on_mouse_down("left", stop)
           .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
           .when(!flatLook, el => el.children(cross(t.muted, 8)))
@@ -303,7 +300,7 @@ export default class Tabs extends View {
       const on = panel && !panel.hidden && body?.active === id;
       return h_flex().id(`panel-${id}`).relative().h(28).pl(9).pr(11).pt(4).pb(6).flex_none().items_center()
         .when(!flatLook, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
-        .when(flatLook, el => el.rounded(7).bg(on ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
+        .when(flatLook, el => el.bg(on ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
         .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted)).hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
         .on_mouse_down("left", stop)
         .on_click(() => {
@@ -319,7 +316,7 @@ export default class Tabs extends View {
       const on = !office.hidden;
       return h_flex().id("office-toggle").relative().h(28).pl(9).pr(11).pt(4).pb(6).gap(6).flex_none().items_center()
         .when(!flatLook, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
-        .when(flatLook, el => el.rounded(7).bg(on ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
+        .when(flatLook, el => el.bg(on ? (studio ? "#2A2327" : FLAT.on) : (studio ? "#141114" : FLAT.tile)))
         .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted)).hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
         .on_mouse_down("left", stop)
         .tooltip("Show or hide the shop floor (ctrl-shift-i)")
@@ -336,7 +333,7 @@ export default class Tabs extends View {
     }
     const sceneBar = strip ?  h_flex().id("office-scenes").relative().h(28).pl(10).pr(10).pt(4).pb(6).gap(9).flex_none().items_center()
       .when(!flatLook, el => el.children([...box(t.raised, t.chrome, t.surface)]))
-      .when(flatLook, el => el.rounded(8).bg(flat ? FLAT.tile : "#141114"))
+      .when(flatLook, el => el.bg(flat ? FLAT.tile : "#141114"))
       .children(SCENES.filter(([child]) => find(strip, child)).map(([child, label]) => {
         const on = strip.active === child;
         return h_flex().id(`scene-${child}`).gap(5).items_center().cursor_pointer()
@@ -345,8 +342,8 @@ export default class Tabs extends View {
           .on_mouse_down("left", stop)
           .tooltip(`Show the ${label.toLowerCase()} (alt-shift-e cycles)`)
           .on_click((_e, cx) => { cx.stop_propagation(); this.setScene(child, cx); })
-          .child(div().size(9).flex_none().flex().items_center().justify_center().rounded_full().border_2().border_color(on ? (flat ? FLAT.accent : t.accent) : (flat ? FLAT.muted : t.muted))
-            .when(on, (el) => el.child(div().size(3).rounded_full().bg(flat ? FLAT.accent : t.accent))))
+          .child(div().size(9).flex_none().flex().items_center().justify_center().border_2().border_color(on ? (flat ? FLAT.accent : t.accent) : (flat ? FLAT.muted : t.muted))
+            .when(on, (el) => el.child(div().size(3).bg(flat ? FLAT.accent : t.accent))))
           .child(label);
       })) : null;
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(flat ? FLAT.bar : t.chrome)

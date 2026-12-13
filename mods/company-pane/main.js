@@ -4,7 +4,7 @@ import { panes, props, run, theme, home, layout, shared, setShared, appHome, rea
 import { agentOf, duckMood, duckWidth, mood } from "./duck.js";
 
 const MONO = "JetBrains Mono";
-// FOCUS: the header goes flat — graphite tiles, rounded chips, default type.
+// FOCUS: the header goes flat — graphite tiles, square chips, default type.
 const FLAT = {
   tile: "#232326", on: "#34343A", line: "#2E2E33",
   accent: "#E2B268", ink: "#E7E4DE", muted: "#A9A49B", dim: "#88827A",
@@ -14,11 +14,8 @@ const findId = (n, id) => n?.id === id ? n : (n?.children ?? []).reduce((hit, c)
 const isFocus = () => findId(layout(), "office-strip")?.active === "office-pane-focus";
 const isStudio = () => findId(layout(), "office-strip")?.active === "office-pane-studio";
 
-const dot = (c) => div().flex_none().size(6).rounded_full().bg(c);
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
+const dot = (c) => div().flex_none().size(6).bg(c);
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
 
 const box = (frame, fill, shadow) => [
   ...notch(shadow, [2, 0, 2, 0]),
@@ -121,13 +118,13 @@ export default class CompanyPane extends View {
     const bottom = paneFrame(layout())?.header?.position === "bottom";
     const H = 30;
     const avatar = studio
-      ? div().flex_none().size(24).flex().items_center().justify_center().rounded(6).bg("#191619")
+      ? div().flex_none().size(24).flex().items_center().justify_center().bg("#191619")
           .child(dot(st === "blocked" ? "#D65A4A" : st === "working" ? "#7FB4D8" : st === "done" ? "#9BC98F" : "#878076"))
       : species
       ? div().flex_none().w(duckWidth(H)).h(H).child(duckMood(mood(st ?? "idle"), H, { species }))
       : div().flex_none().size(24).relative().flex().items_center().justify_center()
           .when(!flat, el => el.children(box(t.raised, t.chrome, t.surface)))
-          .when(flat, el => el.rounded(6).bg(FLAT.tile))
+          .when(flat, el => el.bg(FLAT.tile))
           .when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(flat ? FLAT.muted : t.muted).child(">_");
     const custom = (shared("pixel-hq.names") ?? {})[pane] ?? {};
     const title = custom.name ?? ((((p.program?.agent || p.program?.shell) && p.program.name) || p.title || p.program?.name) || "shell");
@@ -137,7 +134,7 @@ export default class CompanyPane extends View {
       .when(!flatLook, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg(color + "66")))
       .when(!flatLook, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg(color + "66")))
       .when(!flatLook, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg(color + "66")))
-      .when(flatLook, el => el.rounded(5).bg(color + "22"))
+      .when(flatLook, el => el.bg(color + "22"))
       .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(color)
       .when(Boolean(iconEl), el => el.child(iconEl))
       .child(raw ? text : text.toUpperCase());
@@ -167,7 +164,7 @@ export default class CompanyPane extends View {
     const edit = (field, el, width) => this.editing?.pane === pane && this.editing.field === field
       ? div().id(`pe-${pane}-${field}`).flex_none().w(width).h(22).px(6).flex().items_center().relative()
           .when(!flat, el => el.children(notch(t.chrome, [0, 0, 0, 0])))
-          .when(flat, el => el.rounded(6).bg(FLAT.tile))
+          .when(flat, el => el.bg(FLAT.tile))
           .child(div().absolute().left(0).right(0).top(0).bottom(0).border_1().border_color(flat ? FLAT.accent : t.accent))
           .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).child(Input.new(this.input).h_full().when(!flat, el => el.font_family(MONO)).text_size(11.5).text_color(flat ? FLAT.ink : t.foreground))
       : el.cursor_text().hover((s) => s.bg(flat ? FLAT.on : t.hover)).tooltip("Click to rename")
@@ -194,7 +191,7 @@ export default class CompanyPane extends View {
           .when(!flatLook, el => el.child(div().absolute().left(1).right(1).bottom(0).h(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
           .when(!flatLook, el => el.child(div().absolute().left(0).top(1).bottom(1).w(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
           .when(!flatLook, el => el.child(div().absolute().right(0).top(1).bottom(1).w(1).bg(studio ? "#D65A4A66" : "#89b4fa66")))
-          .when(flatLook, el => el.rounded(5).bg(studio ? "#D65A4A22" : FLAT.accent + "22"))
+          .when(flatLook, el => el.bg(studio ? "#D65A4A22" : FLAT.accent + "22"))
           .when(!flatLook, el => el.font_family(MONO)).font_bold().text_size(9.5).text_color(flat ? FLAT.ink : studio ? t.accent : "#b4befe")
           .child((custom.role ?? ROLE(p)).toUpperCase()), 120)))
       .when(Boolean(termId), el => el.child(termId))

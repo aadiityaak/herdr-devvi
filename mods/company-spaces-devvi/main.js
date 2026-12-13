@@ -87,7 +87,7 @@ const MONO = "JetBrains Mono";
 // Boutique names are set in a pixel face (Silkscreen ships with the machine).
 const PIXEL = "Silkscreen";
 
-// Status colors for the boutique cards: the office's pastel palette on notched pixel boxes.
+// Status colors for the boutique cards: the office's pastel palette on solid squares.
 const PASTEL = {
   blocked: { bg: "#f7c9d7", edge: "#e2a3b7", drop: "#cf8ba1", ink: "#7a3b51", dot: "#e78ba6" },
   working: { bg: "#cfe0f7", edge: "#a7c2e7", drop: "#8faddb", ink: "#3a5578", dot: "#86a9e6" },
@@ -105,12 +105,15 @@ const WALL_DARK = DARK
 const WALL_FLAT = { base: "#1A1A1D", seam: "#1A1A1D", band: "#1A1A1D", raised: "#232326", hover: "#2B2B30", selected: "#34343A", surface: "#101012" };
 // STUDIO scene: a darkroom wall, no seams; the street and cards stay.
 const WALL_STUDIO = { base: "#0E0D0F", seam: "#0E0D0F", band: "#141114", raised: "#191619", hover: "#221D21", selected: "#2A2327", surface: "#080708" };
+// TOKO scene: a warm shop wall behind the room cards and the street.
+const WALL_TOKO = { base: "#0C0D10", seam: "#171A20", band: "#111318", raised: "#161920", hover: "#1D212A", selected: "#262B35", surface: "#07080A" };
 let WALL = WALL_DARK;
 let flat = false;
 let solid = false;
 const scene = () => find(layout(), "office-strip")?.active ?? "";
 const isFocus = () => scene() === "office-pane-focus";
 const isStudio = () => scene() === "office-pane-studio";
+const isToko = () => scene() === "office-pane";
 const INK_DARK = DARK
   ? { fg: "#ece6f7", muted: "#b0a4c9", dim: "#8b7fa6", ok: "#8fce8b", bad: "#e78ba6", accent: "#f0a8c0" }
   : { fg: "#5b4a5e", muted: "#7a6569", dim: "#8d7672", ok: "#3f7a44", bad: "#a94a4a", accent: "#c2566f" };
@@ -118,10 +121,11 @@ const INK_DARK = DARK
 const INK_FLAT = { fg: "#E7E4DE", muted: "#A9A49B", dim: "#88827A", ok: "#A9C98F", bad: "#E09A94", accent: "#E2B268" };
 // STUDIO ink: warm paper ink and one safelight accent on the darkroom wall.
 const INK_STUDIO = { fg: "#EDE6DF", muted: "#A99E96", dim: "#878076", ok: "#9BC98F", bad: "#E58A7E", accent: "#D65A4A" };
+const INK_TOKO = { fg: "#E9ECF1", muted: "#A8AFBA", dim: "#7C8390", ok: "#9BC98F", bad: "#E58A7E", accent: "#E7B05C" };
 let INK = INK_DARK;
 const ROAD = DARK ? { top: "#2a2938", curb: "#48405f" } : { top: "#23242b", curb: "#3b3c46" };
 // Cut a row's corners in 2px pixels (8px radius) in the wall color, so a rectangular
-// hover/selected background reads as a pixel-rounded panel.
+// hover/selected reads as one square panel: no radius anywhere in the chrome.
 const cornerCuts = (c = WALL.base) => [
   div().absolute().left(0).top(0).w(8).h(2).bg(c),
   div().absolute().left(0).top(2).w(6).h(2).bg(c),
@@ -160,15 +164,12 @@ function grip(color) {
   return div().absolute().left(1).top(9).w(5).h(10).children([0, 4, 8].flatMap((y) => [0, 3].map((x) => div().absolute().left(x).top(y).size(2).bg(color))));
 }
 
-// A solid pixel block with notched corners.
-const pix = (c, w, h) => [div().absolute().left(2).top(0).w(w - 4).h(h).bg(c), div().absolute().left(0).top(2).w(w).h(h - 4).bg(c)];
-// A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
+// A solid block (the pixel frame is square now).
+const pix = (c, w, h) => [div().absolute().left(0).top(0).w(w).h(h).bg(c)];
+// A plain rectangle; insets are
 // [left, right, top, bottom] from the container, so a shape can sit inside another.
-const notch = (c, [l, r, t, b]) => [
-  div().absolute().left(l + 2).right(r + 2).top(t).bottom(b).bg(c),
-  div().absolute().left(l).right(r).top(t + 2).bottom(b + 2).bg(c),
-];
-// A pixel box: a 2px frame and a hard 2px shadow, both notched. The container leaves the
+const notch = (c, [l, r, t, b]) => [div().absolute().left(l).right(r).top(t).bottom(b).bg(c)];
+// A square box: a 2px frame and a hard 2px shadow. The container leaves the
 // shadow's 2px on its right and bottom; the content sits 2px inside the frame.
 const box = (frame, fill, shadow) => [
   ...notch(shadow, [2, 0, 2, 0]),
@@ -177,7 +178,7 @@ const box = (frame, fill, shadow) => [
 ];
 
 // The street between the shops: black asphalt, white dashes down the middle, a square station
-// with notched corners (pulsing where you are or where an agent needs you), and a little car
+// with a square station (pulsing where you are or where an agent needs you), and a little car
 // that drives past. FOCUS and STUDIO drop the street entirely: the gutter is just a gap.
 function rail(t, line, h, { stop = null, here = false, last = false, crew = [], stopAt = null, seed = 0 } = {}) {
   const studio = isStudio();
@@ -185,10 +186,11 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [], 
   const c = Math.round(stopAt ?? h / 2);
   const blocked = crew.some((a) => a.status === "blocked");
   const end = last ? c : h;
+  const road = isToko() ? { top: "#0A0B0D", curb: "#2A2F37", dash: "#5A616E" } : { ...ROAD, dash: "#efe7d2" };
   const dashes = [];
-  for (let y = 2; y < end - 3; y += 13) dashes.push(div().absolute().left(10).top(y).w(2).h(4).bg("#efe7d2").opacity(0.7));
-  const node = div().absolute().left(3).top(c - 7).w(14).h(14).children(pix(line, 14, 14))
-    .child(div().absolute().left(3).top(3).w(8).h(8).bg(blocked ? "#f38ba8" : here ? "#f9e2af" : "#ffffff"));
+  if (!isToko()) for (let y = 2; y < end - 3; y += 18) dashes.push(div().absolute().left(10).top(y).w(2).h(3).bg(road.dash).opacity(0.42));
+  const node = div().absolute().left(4).top(c - 6).w(12).h(12).bg(line)
+    .child(div().absolute().left(2).top(2).w(8).h(8).bg(blocked ? "#f38ba8" : "#f9e2af"));
   const car = div().absolute().left(5).w(12).h(16)
     .children([
       div().absolute().left(0).top(0).w(12).h(16).bg("#efe7d2"),
@@ -199,16 +201,17 @@ function rail(t, line, h, { stop = null, here = false, last = false, crew = [], 
     ])
     .loop("top", { from: -16, to: end, period: 7000 + (seed % 3) * 800, easing: "linear" });
   return div().relative().w(GUTTER).h(h).flex_none().overflow_hidden()
-    .child(div().absolute().left(7).top(0).w(8).h(end).bg(ROAD.top))
-    .child(div().absolute().left(7).top(0).w(1).h(end).bg(ROAD.curb))
-    .child(div().absolute().left(14).top(0).w(1).h(end).bg(ROAD.curb))
+    .child(div().absolute().left(7).top(0).w(8).h(end).bg(road.top))
+    .child(div().absolute().left(7).top(0).w(1).h(end).bg(road.curb))
+    .child(div().absolute().left(14).top(0).w(1).h(end).bg(road.curb))
     .children(dashes)
     // one car, and only where it matters: the space you are in, or one that needs you
     .when(stop === "station" && (here || blocked), (el) => el.child(car.opacity(0.9)))
-    .when(stop === "station" && blocked, (el) => el.child(div().absolute().left(0).top(c - 10).w(20).h(20).children(pix(blocked ? "#f38ba8" : "#f9e2af", 20, 20)).opacity(0.28)
-      .loop("opacity", { from: 0.1, to: 0.45, period: 800, easing: "ease-in-out" })))
-    .when(stop === "station", (el) => el.child(node))
-    .when(stop === "end", (el) => el.child(div().absolute().left(4).top(c - 6).w(12).h(12).border_2().border_dashed().border_color(line).bg(ROAD.top)));
+    .when(stop === "station" && blocked, (el) => el.child(div().absolute().left(2).top(c - 8).w(16).h(16).bg(blocked ? "#f38ba8" : "#f9e2af").opacity(0.24)
+      .loop("opacity", { from: 0.08, to: 0.4, period: 800, easing: "ease-in-out" })))
+    .when(stop === "station" && (here || blocked), (el) => el.child(node))
+    .when(stop === "station" && !here && !blocked, (el) => el.child(div().absolute().left(10).top(c - 1).w(2).h(2).bg(line)))
+    .when(stop === "end", (el) => el.child(div().absolute().left(4).top(c - 6).w(12).h(12).border_2().border_color(line).when(!isToko(), (d) => d.border_dashed()).bg(road.top)));
 }
 
 
@@ -478,6 +481,7 @@ export default class Spaces extends View {
   // The rows, one metro line per machine, each ending in a stop that opens a new space.
   grouped(t, collapsed) {
     const studio = isStudio();
+    const toko = isToko();
     const rows = this.ordered();
     const remote = [...new Set([...rows.map(r => r.w.machine).filter(Boolean), ...this.machines.map(m => m.name), ...Object.keys(this.reconnecting)])].sort();
     const loading = m => {
@@ -510,12 +514,16 @@ export default class Spaces extends View {
       const line = connected ? LINES[n % LINES.length] : INK.dim;
       const draw = (r, n) => (collapsed ? this.compact(r, t, line, n, m) : this.row(r, t, line));
       const bullet = div().relative().flex_none()
-        .when(flat, (el) => el.size(8).rounded_full().bg(line))
-        .when(studio, (el) => el.size(6).ml(3).rounded_full().bg(line))
-        .when(!flat && !studio, (el) => el.w(20).h(20).children(pix(line, 20, 20)))
-        .when(!flat && !studio, (el) => el.child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
+        .when(flat, (el) => el.size(8).bg(line))
+        .when(studio, (el) => el.size(6).ml(3).bg(line))
+        .when(toko, (el) => el.w(16).h(16).bg(line))
+        .when(toko, (el) => el.child(h_flex().absolute().left(0).top(0).size(16).items_center().justify_center().font_family(MONO).font_bold().text_size(9).text_color("#11111b")
           .child([...(m ?? "this computer")][0].toUpperCase())))
-        .when(!flat && !studio && !folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)));
+        .when(!flat && !studio && !toko, (el) => el.w(20).h(20).bg(line))
+        .when(!flat && !studio && !toko, (el) => el.child(h_flex().absolute().left(0).top(0).size(20).items_center().justify_center().font_family(MONO).font_bold().text_size(10).text_color("#11111b")
+          .child([...(m ?? "this computer")][0].toUpperCase())))
+        .when(!flat && !studio && !toko && !folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(8).top(18).w(4).h(10).bg(line)))
+        .when(toko && !folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(6).top(14).w(3).h(9).bg(line)));
       const badge = div().absolute().right(0).bottom(2).size(6).border_1().border_color(WALL.base).bg(connected ? INK.ok : INK.dim);
       const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : flat ? 10 : 8).gap(7).items_center().text_size(11).text_color(INK.dim)
         .when(collapsed, el => el.mt(at === 0 ? 4 : 12).w(RAIL_CELL).justify_center().tooltip(`${login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"} · ${mine.length} boutique${mine.length === 1 ? "" : "s"} · click to fold`))
@@ -563,11 +571,11 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(hovered && connected, el => el.child(div().id(`machine-chat-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+          .when(hovered && connected, el => el.child(div().id(`machine-chat-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().cursor_pointer()
             .hover(s => s.bg(WALL.hover)).tooltip(`Chat on ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); cx.spawn(async () => chatAt(m)); })
             .child(svg("mods/company-spaces-devvi/chat.svg").size(12).text_color(INK.dim))))
-          .when(hovered && connected, el => el.child(div().id(`machine-omp-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().rounded(4).cursor_pointer()
+          .when(hovered && connected, el => el.child(div().id(`machine-omp-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().cursor_pointer()
             .hover(s => s.bg(WALL.hover)).tooltip(`omp on ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); ompAt(m); })
             .child(svg("mods/company-spaces-devvi/terminal.svg").size(12).text_color(INK.dim))))
@@ -576,7 +584,7 @@ export default class Spaces extends View {
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
           .child(div().flex_none().when(studio, (e) => e.font_family(MONO).text_size(11)).child(flat ? String(mine.length) : `${mine.length} ${mine.length === 1 ? "boutique" : "boutiques"}`))
           .child(svg(`mods/company-spaces-devvi/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()))
-        .when(!flat && !studio, (el) => el.children(cornerCuts()));
+        .when(!flat && !studio && !toko, (el) => el.children(cornerCuts()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
         .text_size(12).text_color(INK.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(WALL.hover).text_color(INK.fg)).on_click(() => run("space.new", { machine: m ?? "" })))
@@ -691,6 +699,7 @@ export default class Spaces extends View {
     // The card mirrors the shop floor's scene: boutique, depot or photo studio.
     const scene = find(layout(), "office-strip")?.active ?? "";
     const depot = scene === "office-pane-cargo";
+    const toko = scene === "office-pane";
     const studio = scene === "office-pane-studio";
     const focus = scene === "office-pane-focus";
     const staff = [0, 1, 2].flatMap((k) => {
@@ -731,9 +740,9 @@ export default class Spaces extends View {
       .child(R(0, 0, W, 16, wallTone)).child(R(0, 0, W, 3, soften(fill))).child(R(0, 3, W, 1, depot ? "#ffffff55" : "#ffffff22"))
       .child(R(0, 16, W, 14, floorTone)).child(R(0, 16, W, 2, skirting)).child(R(0, 28, W, 1, "#1c1f36"))
       .children(art);
-    // The room sits in a thin notched frame in the space's own color.
+    // The room sits in a thin square frame in the space's own color.
     const TW = W * K + 4, TH = 30 * K + 4;
-    const tile = focus || studio ? null : div().relative().w(TW).h(TH).flex_none().children(pix(soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
+    const tile = focus || studio ? null : div().relative().w(TW).h(TH).flex_none().children(pix(toko ? "#3A2F25" : soften(fill), TW, TH)).child(div().absolute().left(2).top(2).child(room));
     const activeTab = (w.tabs ?? []).find((t) => t.active) ?? w.tabs?.[0];
     const ps = panes();
     const leadPane = ps.find((p) => p.tab === activeTab?.id && p.terminal) ?? ps.find((p) => (w.tabs ?? []).some((t) => t.id === p.tab) && p.terminal);
@@ -747,9 +756,11 @@ export default class Spaces extends View {
       const c = PASTEL[key];
       // FOCUS: a flat tag instead of a notched pixel box, and nothing pulses.
       const el = (flat || studio
-        ? h_flex().relative().flex_none().h(18).px(7).rounded(5).items_center().bg(c.bg)
+        ? h_flex().relative().flex_none().h(18).px(7).items_center().bg(c.bg)
+        : toko
+        ? h_flex().relative().flex_none().h(18).px(7).items_center().bg(c.dot).border_1().border_color(c.edge)
         : h_flex().relative().flex_none().h(20).pl(5).pr(8).pt(3).pb(5).items_center().children(box(c.edge, c.bg, c.drop)))
-        .font_family(MONO).font_bold().text_size(9).text_color(c.ink).child(text);
+        .font_family(MONO).font_bold().text_size(9).text_color(toko ? "#241B15" : c.ink).child(text);
       return pulse && !flat && !studio ? el.loop("opacity", { from: 0.55, to: 1, period: 900, easing: "ease-in-out" }) : el;
     };
     // FOCUS: one line of type per space — name, then branch and counts as plain muted text.
@@ -767,7 +778,7 @@ export default class Spaces extends View {
       const label = lead ? w.name.slice(lead[0].length) : w.name;
       // One line per space: nothing to reserve, so no row shows an empty band under its name.
       return h_flex().size_full().items_center().gap(8).pl(6).pr(8)
-        .child(div().flex_none().size(6).rounded_full().bg(dot ?? INK.dim))
+        .child(div().flex_none().size(6).bg(dot ?? INK.dim))
         // No leading emoji: no slot either, so the name starts right after the dot instead of a gap.
         .when(Boolean(icon), (el) => el.child(div().w(16).flex_none().flex().items_center().justify_center().text_size(12).child(icon)))
         .child(div().flex_1().min_w(0).truncate().font_semibold().text_size(12.5).text_color(INK.fg).child(label))
@@ -781,9 +792,9 @@ export default class Spaces extends View {
       ...(idle > 0 ? [chip(`${idle} break`, "idle")] : []),
     ];
     const glyph = flat
-      ? div().relative().size(4).flex_none().rounded_full().bg("#E2B268")
+      ? div().relative().size(4).flex_none().bg("#E2B268")
       : studio
-      ? div().relative().size(4).flex_none().rounded_full().bg(INK.muted)
+      ? div().relative().size(4).flex_none().bg(INK.muted)
       : div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
     return h_flex().size_full().gap(11).items_center().px(4)
       .when(Boolean(tile), (el) => el.child(tile))
@@ -791,7 +802,7 @@ export default class Spaces extends View {
         .child(h_flex().gap(6).items_center()
           .child(div().min_w(0).truncate().when(!flat && !studio, (el) => el.font_family(PIXEL)).font_semibold().text_size(studio ? 12.5 : 12).text_color(INK.fg).child(w.name))
           .when(Boolean(dot), (el) => {
-            const d = div().flex_none().size(7).when(flat, (e) => e.rounded_full()).bg(dot);
+            const d = div().flex_none().size(7).when(flat, (e) => e).bg(dot);
             return el.child(blocked > 0 && !flat ? d.loop("opacity", { from: 0.3, to: 1, period: 800, easing: "ease-in-out" }) : d);
           }))
         .when(Boolean(branchLabel) || g?.ahead > 0 || g?.behind > 0, (el) => el.child(
@@ -807,6 +818,7 @@ export default class Spaces extends View {
   row({ w, i, g, tree }, t, line) {
     const on = w.active;
     const studio = isStudio();
+    const toko = isToko();
     const fromIndex = this.pressed === null ? -1 : spaces().findIndex(s => s.id === this.pressed);
     const colors = shared("space.colors") ?? {};
     const color = colors[w.id] ?? "ansi6";
@@ -818,7 +830,8 @@ export default class Spaces extends View {
       .h(cardH)
       .flex_none()
       .items_center()
-      .when(!on && !studio, (el) => el.hover((s) => s.bg(WALL.hover)))
+      .when(toko, (el) => el.mb(1).bg(on ? WALL.selected : WALL.raised).border_1().border_color(WALL.seam))
+      .when(!on && !studio && !toko, (el) => el.hover((s) => s.bg(WALL.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
         div().absolute().left(0).right(0).h(2).bg(INK.accent)
@@ -857,7 +870,7 @@ export default class Spaces extends View {
           .items_center()
           .when(Boolean(tree), el => el.pl(4).child(div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg(INK.dim)))))
           .when(!tree && !studio, el => el.child(h_flex().size(18).flex_none().relative().children(pix(fill, 18, 18)).items_center().justify_center().child(div().relative().text_size(10.5).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?"))))
-          .when(!tree && studio, el => el.child(h_flex().size(18).flex_none().rounded(4).bg(fill).items_center().justify_center().child(div().text_size(10).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?"))))
+          .when(!tree && studio, el => el.child(h_flex().size(18).flex_none().bg(fill).items_center().justify_center().child(div().text_size(10).font_bold().text_color("#ffffff").child([...w.name][0]?.toUpperCase() ?? "?"))))
           .child(div().flex_shrink(0).max_w(150).truncate().text_color(INK.fg).child(w.name))
           .child(g ? this.gitTail(g, tree, w.name, t) : div().flex_1())));
     return h_flex()
@@ -866,12 +879,13 @@ export default class Spaces extends View {
       .px(8)
       .flex_none()
       .items_start()
+      
       .when(flat, (el) => el.px(4))
-      .when(studio, (el) => el.border_l(2).border_color("#00000000").pl(6)
+      .when(studio || toko, (el) => el.border_l(2).border_color("#00000000").pl(6)
         .when(on, (e) => e.bg(WALL.selected).border_color(INK.accent))
         .when(!on, (e) => e.hover((s) => s.bg(WALL.selected).border_color(INK.accent))))
       .when(on, (el) => el.when(!flat, (e) => e.bg(WALL.selected)
-        .when(!studio, (e2) => e2.child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line))))
+        .when(!studio && !toko, (e2) => e2.child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line))))
         .when(flat, (e) => e.bg(WALL.selected)))
       .when(!flat, (el) => el.child(rail(t, line, cardH, {
         stop: tree ? null : "station",
@@ -882,7 +896,7 @@ export default class Spaces extends View {
       })))
       .child(v_flex().flex_1().min_w(0)
         .child(card))
-      .when(!flat && !studio, (el) => el.children(cornerCuts()));
+      .when(!flat && !studio && !toko, (el) => el.children(cornerCuts()));
   }
 
   compact({ w }, t, line, n, machine) {
@@ -951,8 +965,9 @@ export default class Spaces extends View {
     flat = isFocus();
     const studio = isStudio();
     solid = flat || studio;
-    WALL = flat ? WALL_FLAT : solid ? WALL_STUDIO : WALL_DARK;
-    INK = flat ? INK_FLAT : solid ? INK_STUDIO : INK_DARK;
+    const toko = isToko();
+    WALL = flat ? WALL_FLAT : solid ? WALL_STUDIO : toko ? WALL_TOKO : WALL_DARK;
+    INK = flat ? INK_FLAT : solid ? INK_STUDIO : toko ? INK_TOKO : INK_DARK;
     return v_flex().size_full().min_h(0).bg(WALL.base).relative().when(!solid, (el) => el.child(seams())).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(INK.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())

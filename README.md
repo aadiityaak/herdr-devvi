@@ -126,7 +126,7 @@ Steps:
 - Files/Changes panel (`files`, `changes`) exists but is hidden by default.
 - Tab bar: `office-hq` uses `company-tabs` (the pixel-hq one), so the tab
   strip, the `+` button, the Agents toggle, and the window buttons all draw in
-  pixel style: notched bevel boxes, the program icon at 14 px, a pixel spinner
+  pixel style: square bevel boxes, the program icon at 14 px, a pixel spinner
   while an agent works, and pixel `×`/`−`/`□`. The program icons still come
   from Herdr's table (`icons/*.svg`); `company-tabs` only pixel-draws the
   chrome around them.
