@@ -101,14 +101,22 @@ const DARK = true; // flip to false for the cream wall
 const WALL_DARK = DARK
   ? { base: "#1e1b27", seam: "#2c2639", band: "#262133", raised: "#2a2439", hover: "#322b45", selected: "#3b3357", surface: "#0f0d15" }
   : { base: "#f8ecdb", seam: "#e6cfb0", band: "#f0dcc2", raised: "#f0dcc2", hover: "#f2e1c9", selected: "#ead7ba", surface: "#d9bd9d" };
-// FOCUS scene: the sidebar is plain #0B132B, flat chrome, no street, nothing pulses.
-const WALL_FLAT = { base: "#0B132B", seam: "#0B132B", band: "#0B132B", raised: "#152347", hover: "#1A2C5C", selected: "#1E3368", surface: "#0B132B" };
+// FOCUS scene: the sidebar is plain graphite, flat chrome, no street, nothing pulses.
+const WALL_FLAT = { base: "#1A1A1D", seam: "#1A1A1D", band: "#1A1A1D", raised: "#232326", hover: "#2B2B30", selected: "#34343A", surface: "#101012" };
+// STUDIO scene: the wall is one solid deep blue, no seams; the street and cards stay.
+const WALL_STUDIO = { base: "#0B132B", seam: "#0B132B", band: "#0B132B", raised: "#152347", hover: "#1A2C5C", selected: "#1E3368", surface: "#071022" };
 let WALL = WALL_DARK;
 let flat = false;
-const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-focus";
-const INK = DARK
+let solid = false;
+const scene = () => find(layout(), "office-strip")?.active ?? "";
+const isFocus = () => scene() === "office-pane-focus";
+const isStudio = () => scene() === "office-pane-studio";
+const INK_DARK = DARK
   ? { fg: "#ece6f7", muted: "#b0a4c9", dim: "#8b7fa6", ok: "#8fce8b", bad: "#e78ba6", accent: "#f0a8c0" }
   : { fg: "#5b4a5e", muted: "#7a6569", dim: "#8d7672", ok: "#3f7a44", bad: "#a94a4a", accent: "#c2566f" };
+// FOCUS ink: warm cream ink on the graphite wall; the amber accent is the only saturated colour.
+const INK_FLAT = { fg: "#E7E4DE", muted: "#A9A49B", dim: "#88827A", ok: "#A9C98F", bad: "#E09A94", accent: "#E2B268" };
+let INK = INK_DARK;
 const ROAD = DARK ? { top: "#2a2938", curb: "#48405f" } : { top: "#23242b", curb: "#3b3c46" };
 // Cut a row's corners in 2px pixels (8px radius) in the wall color, so a rectangular
 // hover/selected background reads as a pixel-rounded panel.
@@ -509,7 +517,7 @@ export default class Spaces extends View {
         .when(collapsed, el => el.cursor_pointer())
         .when(collapsed && folded, el => el.opacity(0.55))
         .when(!collapsed && !flat, el => el.bg(WALL.band).mb(2).h(30).child(div().absolute().left(0).right(0).bottom(0).h(2).bg(line)))
-      .when(!collapsed && flat, el => el.mb(4).h(26).child(div().absolute().left(0).right(0).bottom(0).h(1).bg("#1E3368")))
+      .when(!collapsed && flat, el => el.mb(4).h(26).child(div().absolute().left(0).right(0).bottom(0).h(1).bg("#2E2E33")))
         .hover(s => s.bg(WALL.hover))
         .on_click((_e, cx) => {
           if (renaming) return;
@@ -767,7 +775,7 @@ export default class Spaces extends View {
       ...(idle > 0 ? [chip(`${idle} break`, "idle")] : []),
     ];
     const glyph = flat
-      ? div().relative().size(4).flex_none().rounded_full().bg("#89b4fa")
+      ? div().relative().size(4).flex_none().rounded_full().bg("#E2B268")
       : div().relative().w(8).h(10).flex_none().children([[0, 0, 2, 2], [0, 8, 2, 2], [5, 2, 2, 2], [0, 2, 1, 6], [1, 4, 5, 1]].map(([x, y, w2, h2]) => div().absolute().left(x).top(y).w(w2).h(h2).bg("#89b4fa")));
     return h_flex().size_full().gap(11).items_center().px(4)
       .when(Boolean(tile), (el) => el.child(tile))
@@ -801,7 +809,6 @@ export default class Spaces extends View {
       .h(cardH)
       .flex_none()
       .items_center()
-      .when(flat, (el) => el.rounded(8))
       .when(!on, (el) => el.hover((s) => s.bg(WALL.hover)))
       .when(this.pressed === w.id && this.over !== w.id, (el) => el.opacity(0.5))
       .when(this.pressed !== null && this.over === w.id && this.pressed !== w.id, (el) => el.child(
@@ -851,7 +858,7 @@ export default class Spaces extends View {
       .items_start()
       .when(flat, (el) => el.px(4))
       .when(on, (el) => el.when(!flat, (e) => e.bg(WALL.selected).child(div().absolute().left(0).top(6).h(cardH - 12).w(3).bg(line)))
-        .when(flat, (e) => e.rounded(8).bg(WALL.selected)))
+        .when(flat, (e) => e.bg(WALL.selected)))
       .when(!flat, (el) => el.child(rail(t, line, cardH, {
         stop: tree ? null : "station",
         stopAt: tree ? null : cardH / 2,
@@ -888,7 +895,7 @@ export default class Spaces extends View {
       .justify_center()
       .items_center()
       .when(!flat, (el) => el.children(pix(w.active ? WALL.selected : "#00000000", RAIL_CELL, 26)))
-      .when(flat && w.active, (el) => el.rounded(7).bg(WALL.selected))
+      .when(flat && w.active, (el) => el.bg(WALL.selected))
       .when(!w.active, (el) => el.hover((s) => s.bg(WALL.hover)))
       .tooltip(`${w.name}${machine ? ` · ${machine}` : ""} · ${crew.length ? `${crew.length} agent${crew.length === 1 ? "" : "s"}` : "terminal"}`)
       .on_click(() => run("space.select", { id: w.id }))
@@ -927,8 +934,10 @@ export default class Spaces extends View {
     }
     if (changed) setShared("space.colors", kept);
     flat = isFocus();
-    WALL = flat ? WALL_FLAT : WALL_DARK;
-    return v_flex().size_full().min_h(0).bg(WALL.base).relative().when(!flat, (el) => el.child(seams())).text_size(13)
+    solid = flat || isStudio();
+    WALL = flat ? WALL_FLAT : solid ? WALL_STUDIO : WALL_DARK;
+    INK = flat ? INK_FLAT : INK_DARK;
+    return v_flex().size_full().min_h(0).bg(WALL.base).relative().when(!solid, (el) => el.child(seams())).text_size(13)
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(INK.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().text_size(10).text_color(INK.dim).child("BOUTIQUES")))

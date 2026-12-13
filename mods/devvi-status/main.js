@@ -1,8 +1,12 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { spaces, agents, theme, run, window, keys, shared, setShared, exec, appHome, settings, checking } from "herdr";
+import { spaces, agents, theme, run, window, keys, shared, setShared, exec, appHome, settings, checking, layout } from "herdr";
 
 const MONO = "JetBrains Mono, Menlo, monospace";
+// FOCUS: the status bar joins the graphite chrome.
+const FLAT = { background: "#1A1A1D", chrome: "#1A1A1D", border: "#2E2E33", foreground: "#E7E4DE", muted: "#A9A49B", dim: "#88827A", hover: "#2B2B30", blocked: "#E09A94" };
+const findId = (n, id) => n?.id === id ? n : (n?.children ?? []).reduce((hit, c) => hit ?? findId(c, id), null);
+const isFocus = () => findId(layout(), "office-strip")?.active === "office-pane-focus";
 
 function formatShortcut(keys, mac) {
   const labels = mac
@@ -159,7 +163,7 @@ export default class WorkspaceStatus extends View {
     }
   }
 
-  musicBar(t) {
+  musicBar(t, flat) {
     if (checking() || musicHidden()) return null;
     const m = shared("pixel-hq.music");
     const setup = shared("pixel-hq.music-setup");
@@ -167,7 +171,7 @@ export default class WorkspaceStatus extends View {
     const hide = (_e, cx) => { cx.stop_propagation(); setShared("pixel-hq.musicbox.hidden", true); cx.notify(); };
     if (setup?.installing) {
       return h_flex().id("music-installing").gap(5).items_center().flex_none().max_w(180).cursor_pointer()
-        .text_color("#f9e2af").tooltip(setup.msg || "Installing audio engine... · Click to view")
+        .text_color(flat ? "#E8C87A" : "#f9e2af").tooltip(setup.msg || "Installing audio engine... · Click to view")
         .on_click(open).on_mouse_down("right", hide)
         .child(div().text_size(10).child("⏳"))
         .child(div().truncate().text_size(10.5).child("Installing..."));
@@ -206,12 +210,12 @@ export default class WorkspaceStatus extends View {
       return h_flex().id("music-bar").gap(2).items_center().flex_none().on_mouse_down("right", hide)
         .child(btn("prev", "Previous", (cx) => this.musicAction("prev", cx)))
         .child(btn(buffering ? "buffering" : playing ? "pause" : "play", playing ? "Pause" : "Resume",
-          (cx) => this.musicAction(playing ? "pause" : "resume", cx), playing ? "#a6e3a1" : "#89b4fa"))
-        .child(btn("stop", "Stop", (cx) => this.musicAction("stop", cx), "#f38ba8"))
+          (cx) => this.musicAction(playing ? "pause" : "resume", cx), flat ? ((playing ? "#A9C98F" : "#7FB2E0")) : (playing ? "#a6e3a1" : "#89b4fa")))
+        .child(btn("stop", "Stop", (cx) => this.musicAction("stop", cx), flat ? "#E09A94" : "#f38ba8"))
         .child(btn("next", "Next", (cx) => this.musicAction("next", cx)))
         .child(div().max_w(180).truncate().cursor_pointer().text_color(t.foreground)
           .tooltip(`${title} (${timeText}) · Open MusicBox`).on_click(open).child(title))
-        .child(div().text_size(10).font_family(MONO).text_color(playing ? "#89b4fa" : t.dim).child(timeText));
+        .child(div().text_size(10).font_family(MONO).text_color(playing ? (flat ? "#E2B268" : "#89b4fa") : t.dim).child(timeText));
     }
     return h_flex().id("music-open").gap(4).items_center().flex_none().cursor_pointer()
       .on_click(open).on_mouse_down("right", hide).tooltip("Open MusicBox")
@@ -228,7 +232,8 @@ export default class WorkspaceStatus extends View {
   }
 
   render() {
-    const t = theme();
+    const flat = isFocus();
+    const t = flat ? FLAT : theme();
     const space = spaces().find(s => s.active);
     const list = agents();
     const count = (status) => list.filter(a => a.status === status).length;
@@ -236,7 +241,7 @@ export default class WorkspaceStatus extends View {
     const idle = list.length - working - blocked - done;
     const firstBlocked = list.find(a => a.status === "blocked");
     const label = (icon, text) => h_flex().gap(6).items_center().child(svg(`mods/workspace-chrome/${icon}.svg`).size(13)).child(text);
-    const music = this.musicBar(t);
+    const music = this.musicBar(t, flat);
     const stat = (text, color, extra) => {
       const row = h_flex().gap(5).items_center().flex_none()
         .child(div().size(6).rounded(3).bg(color)).child(div().child(text));
@@ -250,10 +255,10 @@ export default class WorkspaceStatus extends View {
       .when(Boolean(space?.branch), el => el.child(label("branch", space.branch)))
       .child(h_flex().gap(10).items_center().flex_none()
         .child(stat(`${list.length} ${list.length === 1 ? "agent" : "agents"}`, t.dim))
-        .when(working > 0, el => el.child(stat(`${working} typing`, "#89b4fa")))
+        .when(working > 0, el => el.child(stat(`${working} typing`, flat ? "#7FB2E0" : "#89b4fa")))
         .when(blocked > 0, el => el.child(stat(`${blocked} ${blocked === 1 ? "needs" : "need"} you`, t.blocked, { id: "needs-you", tip: "Focus the first blocked agent", action: () => run("pane.focus", { pane: firstBlocked?.pane }) })))
-        .when(done > 0, el => el.child(stat(`${done} done`, "#a6e3a1")))
-        .when(idle > 0, el => el.child(stat(`${idle} break`, "#9aa0aa"))))
+        .when(done > 0, el => el.child(stat(`${done} done`, flat ? "#A9C98F" : "#a6e3a1")))
+        .when(idle > 0, el => el.child(stat(`${idle} break`, flat ? FLAT.dim : "#9aa0aa"))))
       .child(div().flex_1())
       .when(Boolean(music), el => el.child(music))
       .child(div().id("palette").text_color(t.dim).on_click(() => run("app.palette")).child(this.hint(t)));

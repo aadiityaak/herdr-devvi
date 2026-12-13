@@ -29,12 +29,18 @@ function label(tab, lead) {
 
 const MONO = "JetBrains Mono";
 // FOCUS: flat chrome and default type; its strip is a 140px banner, the shop scenes keep 250.
-const FLAT = { bar: "#0B132B", tile: "#152347", on: "#1E3368", line: "#ffb6c1" };
+const FLAT = {
+  bar: "#1A1A1D", tile: "#232326", on: "#34343A", line: "#2E2E33",
+  accent: "#E2B268", ink: "#E7E4DE", muted: "#A9A49B", dim: "#88827A",
+};
 const OFFICE_FOCUS = 140, OFFICE_TALL = 250;
-// FOCUS: the agent/editor area is one solid navy, darker than the sidebar; other scenes keep the see-through pane.
-const PANE_SOLID = "#060C1A", PANE_CLEAR = "#1e1e2e40";
+const CORNERS_TALL = [10, 10, 10, 10], CORNERS_FOCUS = [0, 0, 0, 0];
+// FOCUS: the agent/editor area stays near-black so ANSI colours read true; the chrome goes graphite.
+// STUDIO: the terminal gets the wall's solid deep blue behind its text instead of the wallpaper.
+const PANE_SOLID = "#121214", PANE_STUDIO = "#0B132BCC", PANE_CLEAR = "#1e1e2e40";
 let flat = false;
 const isFocus = () => find(layout(), "office-strip")?.active === "office-pane-focus";
+const isStudio = () => find(layout(), "office-strip")?.active === "office-pane-studio";
 // The office stack's children, in the order the scene key cycles them.
 const SCENES = [["office-pane", "TOKO"], ["office-pane-cargo", "DEPOT"], ["office-pane-studio", "STUDIO"], ["office-pane-focus", "FOCUS"]];
 // A notched rectangle, drawn as two overlapping blocks with 2px cut corners. Insets are
@@ -89,19 +95,25 @@ export default class Tabs extends View {
     cx?.notify?.();
   }
 
-  // One layout.set per scene change: height and pane fill land together, so neither undoes the other.
-  // The shop floor is 250 px, FOCUS a 140 px banner; terminals are see-through so the pane fill is
-  // the agent/editor background (solid #060C1A in FOCUS).
+  // One layout.set per scene change: height, corners and pane fill land together, so nothing undoes
+  // the rest. The shop floor is 250 px with 10 px corners, FOCUS a 140 px square banner; terminals
+  // are see-through in TOKO/DEPOT so the pane fill is the agent/editor background, #0B132B at 80%
+  // in STUDIO (the terminal text gets a background over the wallpaper) and near-black #121214 in FOCUS.
   applyScene() {
     const focus = isFocus();
     const px = focus ? OFFICE_FOCUS : OFFICE_TALL;
-    const fill = focus ? PANE_SOLID : PANE_CLEAR;
+    const radii = focus ? CORNERS_FOCUS : CORNERS_TALL;
+    const fill = focus ? PANE_SOLID : isStudio() ? PANE_STUDIO : PANE_CLEAR;
     const tree = JSON.parse(JSON.stringify(layout()));
     let changed = false;
     const walk = (n) => {
       if (!n) return;
       if (n.id === "office" && n.size && typeof n.size === "object" && n.size.px !== px) {
         n.size = { px };
+        changed = true;
+      }
+      if (n.id === "office-strip" && n.corners && (n.corners.radii ?? []).join() !== radii.join()) {
+        n.corners.radii = [...radii];
         changed = true;
       }
       if (n.content?.pane && typeof n.content.pane === "object" && n.content.pane.background !== fill) {
@@ -246,10 +258,10 @@ export default class Tabs extends View {
     const button = (id, glyph, action) => div().id(id).relative().size(28).flex_none().flex().items_center().justify_center()
       .when(!flat, el => el.children(box(t.raised, t.chrome, t.surface)))
       .when(flat, el => el.rounded(7).bg(FLAT.tile))
-      .when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(t.muted)
-      .hover(s => s.text_color(t.foreground))
+      .when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(flat ? FLAT.muted : t.muted)
+      .hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
       .on_mouse_down("left", stop).on_click(action)
-      .child(glyph === "+" ? (flat ? div().text_size(15).text_color(t.muted).child("+") : plus(t.accent)) : glyph);
+      .child(glyph === "+" ? (flat ? div().text_size(15).text_color(FLAT.muted).child("+") : plus(t.accent)) : glyph);
     const item = (c, i) => {
       const lead = panes().find(p => p.tab === c.id && p.program?.agent) ?? panes().find(p => p.tab === c.id);
       const program = lead?.program;
@@ -265,8 +277,8 @@ export default class Tabs extends View {
         .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.drag = { i, id: c.id, ids: shown.map(x => x.id), sx: e.position.x, dx: 0, t: i, slot: 0, moved: false }; if (e.click_count === 2) run("tab.rename", { id: c.id }); })
         .on_mouse_up("left", () => { const g = this.drag ?? this.last; if (g?.id === c.id && !g.moved) run("tab.select", { id: c.id }); })
         .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: c.id, space: space.id } } }); })
-        .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(c.active ? t.accent : t.muted) : image(program.icon).size(14)))
-        .child(div().max_w(170).truncate().when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(c.active ? t.foreground : t.muted).child(c.zoomed ? `${name} Z` : name))
+        .when(Boolean(program?.icon), el => el.child(program.tint ? svg(program.icon).size(14).text_color(c.active ? (flat ? FLAT.accent : t.accent) : (flat ? FLAT.muted : t.muted)) : image(program.icon).size(14)))
+        .child(div().max_w(170).truncate().when(!flat, el => el.font_family(MONO)).font_bold().text_size(11).text_color(c.active ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted)).child(c.zoomed ? `${name} Z` : name))
         .when(c.status === "working" && !flat, el => el.child(spinner(t.working, this.frame)))
         .when(c.status === "blocked" && !flat, el => el.child(bang(t.blocked)))
         .when(c.status === "done" && !flat, el => el.child(tick(t.done)))
@@ -274,7 +286,7 @@ export default class Tabs extends View {
         .when(c.active, el => el.child(div().id(`close-${c.id}`).flex_none().relative().w(8).h(8).cursor_pointer().on_mouse_down("left", stop)
           .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: c.id }); })
           .when(!flat, el => el.children(cross(t.muted, 8)))
-          .when(flat, el => el.child(div().text_size(12).text_color(t.muted).child("×")))));
+          .when(flat, el => el.child(div().text_size(12).text_color(FLAT.muted).child("×")))));
     };
     const root = layout(), sidebar = find(root, "sidebar"), w = window();
     // Old saved rails and a dragged-narrow sidebar can be smaller than the window buttons.
@@ -289,7 +301,7 @@ export default class Tabs extends View {
       return h_flex().id(`panel-${id}`).relative().h(28).pl(9).pr(11).pt(4).pb(6).flex_none().items_center()
         .when(!flat, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
         .when(flat, el => el.rounded(7).bg(on ? FLAT.on : FLAT.tile))
-        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
+        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted)).hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
         .on_mouse_down("left", stop)
         .on_click(() => {
           if (on) run("layout.hide", { id: "panel" });
@@ -305,11 +317,11 @@ export default class Tabs extends View {
       return h_flex().id("office-toggle").relative().h(28).pl(9).pr(11).pt(4).pb(6).gap(6).flex_none().items_center()
         .when(!flat, el => el.children([...box(on ? t.muted : t.raised, on ? t.raised : t.chrome, t.surface), ...(on ? [div().absolute().left(8).right(10).bottom(4).h(2).bg(t.accent)] : [])]))
         .when(flat, el => el.rounded(7).bg(on ? FLAT.on : FLAT.tile))
-        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted).hover(s => s.text_color(t.foreground))
+        .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted)).hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
         .on_mouse_down("left", stop)
         .tooltip("Show or hide the shop floor (ctrl-shift-i)")
         .on_click(() => run("layout.toggle", { id: "office" }))
-        .child(svg("mods/company-tabs-devvi/hanger.svg").size(13).flex_none())
+        .child(svg("mods/company-tabs-devvi/hanger.svg").size(13).flex_none().text_color(flat ? FLAT.ink : t.foreground))
         .child("STAFF");
     })();
     // The shop floor's scene: a radio group, one dot per scene in the office stack.
@@ -325,13 +337,13 @@ export default class Tabs extends View {
       .children(SCENES.filter(([child]) => find(strip, child)).map(([child, label]) => {
         const on = strip.active === child;
         return h_flex().id(`scene-${child}`).gap(5).items_center().cursor_pointer()
-          .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? t.foreground : t.muted)
-          .hover(s => s.text_color(t.foreground))
+          .when(!flat, el => el.font_family(MONO)).font_bold().text_size(10).text_color(on ? (flat ? FLAT.ink : t.foreground) : (flat ? FLAT.muted : t.muted))
+          .hover(s => s.text_color(flat ? FLAT.ink : t.foreground))
           .on_mouse_down("left", stop)
           .tooltip(`Show the ${label.toLowerCase()} (alt-shift-e cycles)`)
           .on_click((_e, cx) => { cx.stop_propagation(); this.setScene(child, cx); })
-          .child(div().size(9).flex_none().flex().items_center().justify_center().rounded_full().border_2().border_color(on ? t.accent : t.muted)
-            .when(on, (el) => el.child(div().size(3).rounded_full().bg(t.accent))))
+          .child(div().size(9).flex_none().flex().items_center().justify_center().rounded_full().border_2().border_color(on ? (flat ? FLAT.accent : t.accent) : (flat ? FLAT.muted : t.muted))
+            .when(on, (el) => el.child(div().size(3).rounded_full().bg(flat ? FLAT.accent : t.accent))))
           .child(label);
       })) : null;
     return h_flex().size_full().min_w(0).px(10).pl(lightsPadding).gap(3).items_center().bg(flat ? FLAT.bar : t.chrome)
