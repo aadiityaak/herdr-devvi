@@ -1,0 +1,9 @@
+{
+  "place": "none",
+  "title": "omp plus",
+  "overlay": { "kind": "popup", "width": 250, "height": 552 },
+  "cloned_from": {
+    "name": "new-menu",
+    "version": "0.1.21"
+  }
+}

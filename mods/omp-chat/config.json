@@ -1,0 +1,10 @@
+{
+  "host": "C:/Users/aadii/.local/share/omp-chat/host/bin/herdr-chat-host.mjs",
+  "node": "C:\\Program Files\\nodejs\\node",
+  "hc": "C:\\Users\\aadii\\AppData\\Local\\Programs\\herdr-core/hc",
+  "version": "0.7.0",
+  "build": "1f10e8b8e202",
+  "installedAt": 1796987250617,
+  "pi": "C:\\Users\\aadii\\.bun\\bin/omp",
+  "claude": "C:/Users/aadii/AppData/Roaming/npm/claude.cmd"
+}
