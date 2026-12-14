@@ -1,5 +1,5 @@
 // Focus: the quiet scene. The whole strip is one picture, cover-cropped; drag it
-// to move the crop, click it (or right-click) to swap in your own. No sprites, no pixel chrome, no staff deck,
+// to move the crop; the Change image button swaps in your own. No sprites, no pixel chrome, no staff deck,
 // no mini room in the sidebar.
 import { View, div, image, PathBuilder, Background } from "gpui-kit";
 import { h_flex } from "gpui-base";
@@ -34,7 +34,6 @@ export default class Focus extends View {
     // range 0..1 is the room the cover crop leaves to pan across.
     this.pan = { x: 0.5, y: 0.5 };
     this.drag = null;
-    this.suppressClick = false;
     // The picture choice lives in the app home so it survives a restart; `shared`
     // carries a change to every window at once.
     cx.spawn(async (cx) => {
@@ -116,8 +115,6 @@ export default class Focus extends View {
     if (!d) return;
     this.drag = null;
     if (!d.moved) { cx.notify(); return; }
-    // A drag ends with a click; the picker must not open on it.
-    this.suppressClick = true;
     this.savePan(cx);
     cx.notify();
   }
@@ -150,27 +147,20 @@ export default class Focus extends View {
       .child(scrim(SCRIM_EDGE, SCRIM_TOP_CLEAR))
       .child(scrim(SCRIM_FOOT_CLEAR, SCRIM_FOOT))
       // The picture itself carries no handler; this transparent sibling above it takes
-      // the click, so swapping works even when the image swallows pointer events.
+      // the drag, so panning works even when the image swallows pointer events.
       .child(div().id("focus-hit").absolute().left(0).top(0).w(W).h(H).cursor_grab()
         .when(Boolean(this.drag?.moved), (el) => el.cursor_grabbing())
-        .tooltip("Drag to move the picture · click to change it")
+        .tooltip("Drag to move the picture")
         .on_mouse_down("left", (e, cx) => {
-          this.suppressClick = false;
           this.drag = { x: e.position.x, y: e.position.y, panX: this.pan.x, panY: this.pan.y, moved: false };
           cx.notify();
         })
         .on_window_mouse_move((e, cx) => this.stir(e, cx))
-        .on_window_mouse_up("left", (_e, cx) => this.release(cx))
-        .on_click((_e, cx) => {
-          if (this.suppressClick) { this.suppressClick = false; return; }
-          cx.stop_propagation();
-          this.choose(cx);
-        })
-        .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); this.choose(cx); }))
+        .on_window_mouse_up("left", (_e, cx) => this.release(cx)))
       .child(h_flex().id("focus-change").absolute().right(14).bottom(10).h(26).px(11).gap(6).items_center()
         .rounded(7).bg("#232326cc").border_1().border_color("#E2B26866").cursor_pointer()
         .hover((s) => s.bg("#2B2B30ee"))
-        .tooltip("Use your own picture (right-click the picture works too)")
+        .tooltip("Use your own picture")
         .on_click((_e, cx) => { cx.stop_propagation(); this.choose(cx); })
         .child(div().text_size(10.5).font_medium().text_color("#E7E4DE").child("Change image")));
   }

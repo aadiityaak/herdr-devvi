@@ -27,7 +27,7 @@ mods/devvi-status/           custom 28 px status bar with music mini-player
 mods/company-hotkeys/        shortcut dialog opened from the header
 mods/company-music/          MusicBox player and bottom-bar controls
 mods/file-icons/             file tree with Material icons
-mods/office/                 the boutique scene
+mods/office/                 the space scene
 mods/office-expedition/      the depot scene
 mods/office-studio/          the photo studio scene
 mods/office-focus/           the clean scene (draggable full-bleed photo + graphite overlay, flat chrome)

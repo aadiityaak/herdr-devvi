@@ -4,16 +4,13 @@
 // confetti until you look. New agents come in the door; closed ones leave with a box.
 // Sub-agents sit by their parent's desk as interns and graduate when they finish.
 // Three finishes in five minutes and pizza arrives. A cat lives here. Lights go down after
-// dark, the windows show the real weather, and the office decorates for the season.
+// dark, the office decorates for the season, and the wall keeps a darkroom.
 // Hover anyone to see what they're working on; click them to go to their terminal.
 import { View, div, svg } from "gpui-kit";
 import { agents, terminals, spaces, panes, shared, run, setAgentOrder } from "herdr";
 import * as A from "./art.js";
 import * as D from "./decor.js";
 
-// Real weather in the windows. Off by default: it sends your IP address to ipapi.co for a
-// rough location, then asks Open-Meteo for the current conditions there.
-const WEATHER = false;
 const WALK_SPEED = 0.16; // px per ms
 const CAT_SPEED = 0.12;
 const NAP_AFTER = 10 * 60 * 1000;
@@ -50,24 +47,7 @@ const STATUS = { working: "#3d8be0", blocked: "#e05252", done: "#58c26b", idle: 
 // The sidebar's space colors (mods/my-spaces), by stored name.
 const MARK = { ansi6: "#22a99a", ansi3: "#e3814f", ansi4: "#5b8def", ansi5: "#8b7cf6", ansi2: "#3fae6a", ansi1: "#d9649a" };
 
-function sky(hour) {
-  if (hour < 5 || hour >= 21) return { top: "#141c38", bottom: "#2a3766", stars: true };
-  if (hour < 7) return { top: "#9cc3e6", bottom: "#f4b98a" };
-  if (hour < 17) return { top: "#7fc4f0", bottom: "#c4e6f8" };
-  if (hour < 19) return { top: "#f7c98b", bottom: "#f29a6b" };
-  return { top: "#3a3a6e", bottom: "#e07a5f" };
-}
 const lightsDown = (hour) => hour >= 20 || hour < 6;
-
-// WMO weather codes (Open-Meteo) to what the windows show.
-function weatherKind(code) {
-  if (code >= 95) return "storm";
-  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-  if (code >= 51) return "rain";
-  if (code === 45 || code === 48) return "fog";
-  if (code >= 2) return "clouds";
-  return "clear";
-}
 
 function season(d) {
   const m = d.getMonth(), day = d.getDate();
@@ -107,7 +87,6 @@ export default class Office extends View {
     this.grads = {}; // intern address -> { x, y, name, start }
     this.away = [];
     this.hovered = null;
-    this.weather = null;
     this.started = false;
     this.cat = { goal: "sit", desk: null, since: Date.now() };
     this.pet = { goal: "sit", x: null, since: Date.now() };
@@ -137,27 +116,6 @@ export default class Office extends View {
     cx.timer.every(30000, (cx) => { this.now = new Date(); cx.notify(); });
     cx.timer.every(9000, (cx) => { if (this.wanderCat()) cx.notify(); });
     cx.timer.every(7000, (cx) => { if (this.wanderPet()) cx.notify(); });
-    if (WEATHER) {
-      this.refreshWeather(cx);
-      cx.timer.every(30 * 60 * 1000, (cx) => this.refreshWeather(cx));
-    }
-  }
-
-  refreshWeather(cx) {
-    cx.spawn(async (cx) => {
-      try {
-        if (!this.where) {
-          const r = await fetch("https://ipapi.co/json/");
-          const j = await r.json();
-          if (typeof j.latitude === "number") this.where = { lat: j.latitude.toFixed(1), lon: j.longitude.toFixed(1) };
-        }
-        if (!this.where) return;
-        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${this.where.lat}&longitude=${this.where.lon}&current=weather_code`);
-        const j = await r.json();
-        this.weather = weatherKind(j.current?.weather_code ?? 0);
-        cx.notify();
-      } catch {}
-    });
   }
 
   // Desks are handed out once, lowest free first, so nobody swaps seats. Agents that
@@ -403,7 +361,7 @@ export default class Office extends View {
     return div().id("office-studio").size_full().relative().overflow_hidden().bg("#f3f1ec")
       .on_size_change((size, cx) => { this.size = size; cx.notify(); })
       .children([
-        ...this.room(W, H, g, sky(hour), list, all, now, when, here),
+        ...this.room(W, H, g, list, all, now, when, here),
         ...(this.incidentX != null ? this.studio(this.incidentX + 2 * g.S, g.wallBase + 2 * g.S, g, {
           working: list.some((a) => a.status === "working"),
           done: list.some((a) => a.status === "done"),
@@ -428,7 +386,7 @@ export default class Office extends View {
       ]);
   }
 
-  room(W, H, g, s, list, all, now, when, here) {
+  room(W, H, g, list, all, now, when, here) {
     const { P, S, wallBottom, zoneX } = g;
     const rail = wallBottom - 9 * P;
     const els = [
@@ -442,11 +400,12 @@ export default class Office extends View {
     for (let i = 0, y = wallBottom; y < H; i++, y += 14)
       for (let x = (i % 2) * 60 + 20; x < W; x += 120) els.push(div().absolute().left(x).top(y).w(1).h(13).bg("#c1beb7"));
 
-    // Along the wall. Over the room: windows and pictures, with Employee of the Month
-    // and the remote call in the first odd spots, and plants hanging between. Either side
-    // of the room, where the strip is wide: furniture and more windows.
-    const winH = Math.max(36, Math.min(96, rail - 44));
-    const weather = this.weather ?? (when === "winter" ? "snow" : null);
+    // Along the wall. Over the room: the rolling backdrop and framed pictures, with Employee
+    // of the Month and the remote call in the first odd spots, and plants hanging between.
+    // Either side of the room, where the strip is wide: furniture.
+    const frameH = Math.max(36, Math.min(96, rail - 44));
+    // A short strip leaves the wall little height: keep the 10:7 shape instead of flattening it.
+    const frameW = Math.round(frameH * 120 / 84);
     const turns = new Map(all.map((t) => [t.address, t.turn ?? 0]));
     const star = [...list].sort((a, b) => (turns.get(b.address) ?? 0) - (turns.get(a.address) ?? 0))[0];
     const deskIds = new Set(here.map((a) => a.address));
@@ -457,46 +416,47 @@ export default class Office extends View {
     }));
     const specials = [
       () => null, // the incident sign slot, kept empty so the portrait stays put
-      (x) => D.portrait(x + 18, 10, winH + 6, star && (turns.get(star.address) ?? 0) > 0
+      (x) => D.portrait(x + 18, 10, frameH + 6, star && (turns.get(star.address) ?? 0) > 0
         ? { who: this.who[star.address], name: star.space_name } : null, this.slide, this.prevSlide, this.slideFade),
-      ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
+      ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, frameH + 4, remotes)] : []),
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;
-    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
+    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, clockX + A.w("clock-cat") + 14]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
-    let pictures = 0, windows = 0, incidentX = null, backdropDone = false;
+    let pictures = 0, panes = 0, incidentX = null;
     // The paper takes the active space's colour, so each space shoots on its own backdrop.
     const space = spaces().find((sp) => sp.active);
     const tone = MARK[(shared("space.colors") ?? {})[space?.id]] ?? null;
     this.paper = tone ? tint(tone, 0.74) : "#f2ece0";
     const takes = list.filter((a) => a.status === "done").length;
-    // The second window on the wall is a rolling backdrop instead of glass.
-    const pane = (px) => {
-      if (!backdropDone && windows === 1) {
-        backdropDone = true;
-        windows++;
-        return this.backdrop(px, 18, 120, winH, this.g?.wallBottom ?? 18 + winH + 60, this.paper, takes);
-      }
-      return [D.windowPane(px, 18, 120, winH, s, weather, windows++)];
-    };
+    // The studio takes no daylight: one pane slot carries the rolling backdrop, the rest of
+    // the wall stays bare.
+    const BACKDROP_W = 120;
+    // The backdrop's plates and test prints need the full pane width, so it keeps 120 px
+    // while the bare panes keep the 10:7 shape on a short strip.
+    const paneW = () => (panes === 1 ? BACKDROP_W : frameW);
+    const pane = (px) => panes++ === 1
+      ? this.backdrop(px, 18, BACKDROP_W, frameH, this.g?.wallBottom ?? 18 + frameH + 60, this.paper, takes)
+      : [];
     for (let x = 16, k = 0, side = 0; x < W - 40;) {
-      const hit = busy.find(([a, b]) => x + 120 > a && x < b);
+      const w = paneW();
+      const hit = busy.find(([a, b]) => x + w > a && x < b);
       if (hit) { x = hit[1]; continue; }
-      const outside = x + 120 < g.start - 8 || x > g.end + 8;
+      const outside = x + w < g.start - 8 || x > g.end + 8;
       if (outside) {
-        // furniture, window, furniture, window…
+        // furniture, bare wall, furniture, bare wall…
         const name = side++ % 2 === 0 ? furniture[0] : null;
         if (name && (x + A.w(name) < g.start - 8 || x > g.end + 8) && x + A.w(name) < W - 8) {
           els.push(D.against(furniture.shift(), x, base));
           x += A.w(name) + 16;
-        } else if (x + 120 < W - 8) {
+        } else if (x + w < W - 8) {
           els.push(...pane(x));
-          x += 136;
+          x += w + 16;
         } else break;
         continue;
       }
-      if (x + 120 > W - 8) break;
+      if (x + w > W - 8) break;
       if (k % 2 === 1 && specials.length) {
         const special = specials.shift();
         if (incidentX == null) incidentX = x;
@@ -505,31 +465,19 @@ export default class Office extends View {
       }
       else if (k % 5 === 4) {
         const pic = PICTURES[pictures++ % PICTURES.length];
-        els.push(D.picture(x + 60 - A.w(pic[0]) / 2, 22, pic));
+        els.push(D.picture(x + frameW / 2 - A.w(pic[0]) / 2, 22, pic));
       } else els.push(...pane(x));
-      const gap = x + 170;
+      const gap = x + w + 50;
       if (!busy.some(([a, b]) => gap + 30 > a && gap - 30 < b) && gap + 30 < g.end)
         els.push(D.hanging(HANGING[k % HANGING.length], gap - A.w(HANGING[k % HANGING.length]) / 2));
       k++;
       // Past the room's right edge the wall packs tight again.
-      x = x + 220 > g.end - 60 ? Math.max(x + 136, g.end + 12) : x + 220;
+      x = x + 220 > g.end - 60 ? Math.max(x + w + 16, g.end + 12) : x + 220;
     }
     this.incidentX = incidentX;
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
     els.push(D.clock(clockX, 16, clock(this.now)));
-    const count = (st) => list.filter((a) => a.status === st).length;
-    const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
-    const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
-    els.push(D.whiteboard(zoneX, 14, [
-      ["#4a90e0", `WORKING  ${count("working")}`],
-      ["#4faa68", `DONE     ${count("done")}`],
-      ["#e86a6a", `BLOCKED  ${count("blocked")}`],
-      ["#9a93a8", `ON BREAK ${count("idle") - napping}`],
-      ["#8b78d6", `NAPPING  ${napping}`, napping > 0],
-      ["#e08a4f", `INTERNS  ${interns}`, interns > 0],
-      ["#e8604f", "PIZZA!!", Boolean(this.party)],
-    ]));
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));
@@ -593,10 +541,12 @@ export default class Office extends View {
         div().absolute().left(x + 47 * S - 23).top(base - 27 * S - 23).size(46).rounded_full().bg("#fffdf2").opacity(flash * 0.95),
         div().absolute().left(x + 47 * S - 9).top(base - 27 * S - 9).size(18).rounded_full().bg("#ffffff").opacity(Math.min(1, flash * 2)),
       ] : []),
-      // the sign on the frame
-      div().absolute().left(x + 14 * S).top(base - 50 * S).w(24 * S).h(6 * S).bg("#111014")
+      // the sign on the frame (its label shrinks with the panel so the short STUDIO strip
+      // still reads FOTO STUDIO, clear of the REC light)
+      div().absolute().left(x + 10 * S).top(base - 50 * S).w(28 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()
-        .child(div().font_family("JetBrains Mono").font_bold().text_size(9).text_color("#f7f4ec").child("FOTO STUDIO")),
+        .child(div().font_family("JetBrains Mono").font_bold().text_size(Math.max(6, Math.min(9, Math.round(4.2 * S))))
+          .text_color("#f7f4ec").child("FOTO STUDIO")),
       // the REC light: red while an agent works, flashing faster when one is blocked
       div().absolute().left(x + 39 * S).top(base - 50 * S).w(13 * S).h(6 * S).bg("#111014")
         .border_1().border_color("#3c3a44").flex().items_center().justify_center()

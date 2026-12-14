@@ -7,7 +7,6 @@ import * as A from "./art.js";
 const TRIM = "#fffaf2";
 const TRIM_SHADE = "#e6d2b8";
 const INK = "#5b4a5e";
-const PAPER = "#fffdf8";
 const CURTAINS = [["#f9bfd0", "#ee9db5"], ["#bfe8d4", "#98d4b9"], ["#d3c4f5", "#b7a3e8"], ["#fbe3a0", "#f0cd72"]];
 const SILL_POTS = ["pot-tulip", "pot-sunflower", "pot-succulent"];
 
@@ -118,18 +117,6 @@ export function clock(x, y, text) {
     .child(A.still("clock-cat", 0, A.h("clock-cat")))
     .child(div().absolute().left(3 * S).top(9 * S).w(17 * S).h(11 * S).flex().items_center().justify_center()
       .text_size(S >= 3 ? 11 : 8).font_bold().text_color(INK).child(text));
-}
-
-export function whiteboard(x, y, rows) {
-  return div().absolute().left(x).top(y).w(150)
-    .child(div().w(150).p(6).pt(8).bg(PAPER).border_3().border_color("#c9d3e6").rounded(8)
-      .flex().flex_col().text_size(10).font_bold()
-      .children(rows.filter(([, , show]) => show !== false).map(([color, text]) => div().text_color(color).child(text))))
-    .child(div().absolute().left(20).bottom(-4).w(110).h(5).rounded(2).bg("#b9c4da"))
-    .child(div().absolute().left(34).bottom(-2).w(14).h(4).rounded(2).bg("#f08fa8"))
-    .child(div().absolute().left(52).bottom(-2).w(14).h(4).rounded(2).bg("#7fb8f0"))
-    .child(A.still("t-heart", 150 - A.w("t-heart") - 2, A.h("t-heart") - 5))
-    .child(A.still("t-star", 150 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
 }
 
 // A person's face in a box w wide: the top of their portrait sprite, `s` px per sprite pixel.

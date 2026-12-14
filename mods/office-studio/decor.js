@@ -1,71 +1,10 @@
-// The room's fixtures: wall pieces, the door, weather in the windows, seasonal touches.
+// The room's fixtures: wall pieces, the door, seasonal touches.
 // Each function returns elements positioned in the scene's px.
 import { div, image } from "gpui-kit";
 import { run } from "herdr";
 import * as A from "./art.js";
 
-const TRIM = "#fffaf2";
-const TRIM_SHADE = "#e6d2b8";
 const INK = "#5b4a5e";
-const PAPER = "#fffdf8";
-const CURTAINS = [["#f9bfd0", "#ee9db5"], ["#bfe8d4", "#98d4b9"], ["#d3c4f5", "#b7a3e8"], ["#fbe3a0", "#f0cd72"]];
-const SILL_POTS = ["pot-tulip", "pot-sunflower", "pot-succulent"];
-
-// A window: sky and weather behind white trim, curtains tied back, a flower on the sill.
-export function windowPane(x, y, w, h, sky, weather, k = 0) {
-  const dayish = !sky.stars && (weather === "clear" || weather === "clouds" || !weather);
-  const [cloth, fold] = CURTAINS[k % CURTAINS.length];
-  const pot = SILL_POTS[k % SILL_POTS.length];
-  const glass = div().absolute().left(4).top(4).w(w - 8).h(h - 8).rounded(3).bg(sky.bottom).overflow_hidden()
-    .child(div().absolute().left(0).top(0).w_full().h(h * 0.55).bg(weather === "rain" || weather === "storm" ? "#8fa3b8" : sky.top))
-    .when(Boolean(sky.stars) && weather !== "fog", (el) => el.children([[14, 10], [70, 18], [96, 6], [40, 26]].map(([sx, sy]) =>
-      div().absolute().left(sx).top(sy).size(2).bg("#fff7d6").loop("opacity", { from: 0.3, to: 1, period: 1800 + sx * 20 }))))
-    .when(Boolean(sky.stars) || dayish, (el) => el.child(div().absolute().left(w - 44).top(8).size(14).rounded_full().bg(sky.stars ? "#f6f0d2" : "#ffe58a")))
-    .when(dayish && weather !== "clouds", (el) => el.children(cloud(18, 14, 0.9)))
-    .children(weatherIn(weather, w, h))
-    .child(div().absolute().left((w - 8) / 2 - 2).top(0).w(4).h_full().bg(TRIM))
-    .child(div().absolute().left(0).top((h - 8) / 2 - 2).w_full().h(4).bg(TRIM));
-  const drape = (left) => div().absolute().left(left ? 4 : w - 22).top(4).w(18).h(h - 14).bg(cloth)
-    .rounded_b(9).child(div().absolute().left(left ? 11 : 4).top(0).w(3).h_full().bg(fold).opacity(0.7));
-  const valance = div().absolute().left(0).top(0).w(w).h(12).rounded(4).bg(cloth)
-    .children(Array.from({ length: Math.floor(w / 15) }, (_, i) => div().absolute().left(i * 15 + (w % 15) / 2).top(6).w(15).h(11).rounded_b(8).bg(cloth)));
-  return div().absolute().left(x).top(y).w(w).h(h)
-    .child(div().absolute().left(0).top(0).w(w).h(h).rounded(6).bg(TRIM).border_1().border_color(TRIM_SHADE))
-    .child(glass).child(drape(true)).child(drape(false)).child(valance)
-    .child(div().absolute().left(-6).top(h - 4).w(w + 12).h(7).rounded(3).bg(TRIM).border_1().border_color(TRIM_SHADE))
-    .child(A.still(pot, w - A.w(pot) - 16, h - 3));
-}
-
-// A small puffy cloud at (x, y).
-function cloud(x, y, opacity) {
-  return [[0, 5, 30, 9], [6, 0, 12, 12], [15, 2, 10, 10]].map(([cx, cy, cw, ch]) =>
-    div().absolute().left(x + cx).top(y + cy).w(cw).h(ch).rounded_full().bg("#ffffff").opacity(opacity));
-}
-
-function weatherIn(kind, w, h) {
-  const n = (k, a, b) => a + ((k * 7919) % (b - a));
-  if (kind === "rain" || kind === "storm") {
-    const drops = Array.from({ length: 9 }, (_, k) => div().absolute().left(n(k, 4, w - 6)).w(1).h(7).bg("#e3eeff")
-      .loop("top", { from: -10 - (k % 3) * 9, to: h, period: 520 + (k % 4) * 90, easing: "linear" }));
-    if (kind === "storm") drops.push(div().absolute().left(0).top(0).w(w).h(h).bg("#ffffff")
-      .loop("opacity", { from: 0, to: 0.45, period: 3800, easing: "ease-in" }));
-    return drops;
-  }
-  if (kind === "snow") {
-    return Array.from({ length: 11 }, (_, k) => {
-      const x = n(k, 4, w - 6);
-      return div().absolute().left(x).size(3).rounded_full().bg("#ffffff")
-        .loop("top", { from: -6 - (k % 4) * 10, to: h, period: 3000 + (k % 5) * 400, easing: "linear" })
-        .loop("left", { from: x - 3, to: x + 3, period: 1400 + (k % 3) * 300 });
-    });
-  }
-  if (kind === "clouds") {
-    return [0, 1].map((k) => div().absolute().top(8 + k * 16).w(38 - k * 8).h(12).rounded_full().bg(k ? "#eef2f6" : "#ffffff")
-      .loop("left", { from: -40, to: w, period: 26000 + k * 9000, easing: "linear" }));
-  }
-  if (kind === "fog") return [div().absolute().left(0).top(0).w(w).h(h).bg("#e8eef2").opacity(0.6)];
-  return [];
-}
 
 // A light CRT/pixel glitch for the portrait and the ship-it picture: shifted scan
 // bands + a faint scanline grid. Set either alpha to 0 to turn that part off.
@@ -120,18 +59,6 @@ export function clock(x, y, text) {
       .text_size(S >= 3 ? 11 : 8).font_bold().text_color(INK).child(text));
 }
 
-export function whiteboard(x, y, rows) {
-  return div().absolute().left(x).top(y).w(150)
-    .child(div().w(150).p(6).pt(8).bg(PAPER).border_3().border_color("#c9d3e6").rounded(8)
-      .flex().flex_col().text_size(10).font_bold()
-      .children(rows.filter(([, , show]) => show !== false).map(([color, text]) => div().text_color(color).child(text))))
-    .child(div().absolute().left(20).bottom(-4).w(110).h(5).rounded(2).bg("#b9c4da"))
-    .child(div().absolute().left(34).bottom(-2).w(14).h(4).rounded(2).bg("#f08fa8"))
-    .child(div().absolute().left(52).bottom(-2).w(14).h(4).rounded(2).bg("#7fb8f0"))
-    .child(A.still("t-heart", 150 - A.w("t-heart") - 2, A.h("t-heart") - 5))
-    .child(A.still("t-star", 150 - A.w("t-heart") - A.w("t-star") - 2, A.h("t-star") - 6));
-}
-
 // A person's face in a box w wide: the top of their portrait sprite, `s` px per sprite pixel.
 function face(who, w, s) {
   const name = `p-${who}`;
@@ -152,7 +79,7 @@ export function portrait(x, y, h, who, slide = 0, prevSlide = null, fade = false
   // The pictures are 240x320 (3:4). Keep the inner frame that shape so the art is not
   // squashed: take the tallest height the wall allows, then derive the width from it.
   // The studio's frame is pastel blue, to match the paper and the lights.
-  const winH = Math.max(96, Math.min(150, h + 44));
+  const winH = Math.max(48, Math.min(150, h + 44));
   const winW = Math.round(winH * 3 / 4);
   const art = portraitSlides[((slide % portraitSlides.length) + portraitSlides.length) % portraitSlides.length];
   const priorSlide = prevSlide != null && prevSlide !== slide ? prevSlide : null;

@@ -436,7 +436,7 @@ export default class Office extends View {
       ...(remotes.length ? [(x) => D.videoWall(x + 4, 12, winH + 4, remotes)] : []),
     ];
     const clockX = zoneX - A.w("clock-cat") - 16;
-    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, zoneX + 164]];
+    const busy = [[g.doorX - 14, g.doorX + A.w("door") + (g.at.umbrellas == null ? 14 : A.w("umbrellas") + 6 * S + 14)], [clockX - 14, clockX + A.w("clock-cat") + 14]];
     const furniture = [...WALL_FURNITURE];
     const base = g.wallBase + 2 * S;
     let pictures = 0, windows = 0, incidentX = null;
@@ -478,18 +478,6 @@ export default class Office extends View {
     els.push(D.door(g.doorX, g.wallBase, now < (this.doorUntil ?? 0)));
     if (g.at.umbrellas != null) els.push(D.against("umbrellas", g.at.umbrellas, base));
     els.push(D.clock(clockX, 16, clock(this.now)));
-    const count = (st) => list.filter((a) => a.status === st).length;
-    const napping = list.filter((a) => this.at[a.address]?.spot === "couch").length;
-    const interns = list.reduce((n, a) => n + descendants(all, a.address).length, 0);
-    els.push(D.whiteboard(zoneX, 14, [
-      ["#4a90e0", `WORKING  ${count("working")}`],
-      ["#4faa68", `DONE     ${count("done")}`],
-      ["#e86a6a", `BLOCKED  ${count("blocked")}`],
-      ["#9a93a8", `ON BREAK ${count("idle") - napping}`],
-      ["#8b78d6", `NAPPING  ${napping}`, napping > 0],
-      ["#e08a4f", `INTERNS  ${interns}`, interns > 0],
-      ["#e8604f", "PIZZA!!", Boolean(this.party)],
-    ]));
     // A robot vacuum doing laps along the baseboard.
     const lapA = g.x0, lapB = Math.max(g.x0 + 60, g.zoneX - A.w("t-roomba") - 8);
     els.push(A.still("t-roomba", lapA, wallBottom + 8 * S).loop("left", { from: lapA, to: lapB, period: Math.max(20000, (lapB - lapA) * 90), easing: "linear" }));

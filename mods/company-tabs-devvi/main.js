@@ -28,12 +28,12 @@ function label(tab, lead) {
 }
 
 const MONO = "JetBrains Mono";
-// FOCUS: flat chrome and default type; its strip is a 140px banner, the shop scenes keep 250.
+// FOCUS: flat chrome and default type; its strip is a 140px banner, STUDIO sits at 180, the shop scenes keep 250.
 const FLAT = {
   bar: "#1A1A1D", tile: "#232326", on: "#34343A", line: "#2E2E33",
   accent: "#E2B268", ink: "#E7E4DE", muted: "#A9A49B", dim: "#88827A",
 };
-const OFFICE_FOCUS = 140, OFFICE_TALL = 250;
+const OFFICE_FOCUS = 140, OFFICE_STUDIO = 180, OFFICE_TALL = 250;
 const CORNERS_TALL = [10, 10, 10, 10], CORNERS_FOCUS = [0, 0, 0, 0];
 // FOCUS: the agent/editor area stays near-black so ANSI colours read true; the chrome goes graphite.
 // STUDIO: the terminal gets the wall's solid deep blue behind its text instead of the wallpaper.
@@ -98,7 +98,7 @@ export default class Tabs extends View {
   // in STUDIO (the terminal text gets a background over the wallpaper) and near-black #121214 in FOCUS.
   applyScene() {
     const focus = isFocus();
-    const px = focus ? OFFICE_FOCUS : OFFICE_TALL;
+    const px = focus ? OFFICE_FOCUS : isStudio() ? OFFICE_STUDIO : OFFICE_TALL;
     const radii = focus ? CORNERS_FOCUS : CORNERS_TALL;
     const fill = focus ? PANE_SOLID : isStudio() ? PANE_STUDIO : PANE_CLEAR;
     const tree = JSON.parse(JSON.stringify(layout()));
@@ -322,7 +322,7 @@ export default class Tabs extends View {
         .tooltip("Show or hide the shop floor (ctrl-shift-i)")
         .on_click(() => run("layout.toggle", { id: "office" }))
         .child(svg("mods/company-tabs-devvi/hanger.svg").size(13).flex_none().text_color(flat ? FLAT.ink : t.foreground))
-        .child("STAFF");
+        .child("AGENT");
     })();
     // The shop floor's scene: a radio group, one dot per scene in the office stack.
     const strip = find(root, "office-strip");
@@ -362,8 +362,8 @@ export default class Tabs extends View {
       .when(Boolean(officeButton), el => el.child(officeButton))
       .when(Boolean(sceneBar), el => el.child(sceneBar))
       .child(button("tab-new", "+", () => openOverlay({ mod: "new-menu", kind: "popup", width: 250, height: 512 })))
-      .when(enabled.includes("files"), el => el.child(panelButton("files", "Catalog")))
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Fittings")))
+      .when(enabled.includes("files"), el => el.child(panelButton("files", "File")))
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Change")))
       .when(w?.buttons, el => el.child(button("minimize", flatLook ? "−" : w.platform === "windows" ? svg("mods/company-tabs-devvi/win-min.svg").size(14) : "−", () => run("window.minimize")))
         .child(button("maximize", flatLook ? "□" : w.platform === "windows" ? svg(`mods/company-tabs-devvi/${w.maximized ? "win-restore" : "win-max"}.svg`).size(14) : "□", () => run("window.maximize")))
         .child(button("close-window", flatLook ? "×" : w.platform === "windows" ? svg("mods/company-tabs-devvi/win-close.svg").size(14) : svg("mods/company-pane/close.svg").size(13), () => run("window.close"))));

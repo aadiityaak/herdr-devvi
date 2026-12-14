@@ -5,7 +5,7 @@
 
 import { View, div, image, svg } from "gpui-kit";
 import { v_flex, h_flex, InputState, Input } from "gpui-base";
-import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout, focused } from "herdr";
+import { spaces, machines, panes, agents, run, openOverlay, exec, hc, theme, shared, setShared, watchFolder, window, layout } from "herdr";
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -39,42 +39,6 @@ const railCell = (el) => h_flex().flex_none().justify_center().child(el);
 const where = (s, ps) => JSON.stringify([s.machine ?? null, place(s, ps)]);
 const base = (path) => path.replace(/\/+$/, "").split("/").pop();
 
-// Open omp in a tab on machine `m` (null: this computer): its active space there, else a new space.
-function ompAt(m) {
-  const all = spaces().filter((s) => (s.machine ?? null) === (m ?? null));
-  const space = all.find((s) => s.active) ?? all[0];
-  if (space) run("tab.new", { space: space.id, name: "omp", argv: ["omp"] });
-  else run("space.new", { machine: m ?? "", name: "omp", argv: ["omp"] });
-}
-
-// Open the omp chat GUI for machine `m` (null: this computer). The chat's host stays here;
-// omp runs there over the machine's SSH target (the vendored host's OMP_CHAT_REMOTE_* mode).
-async function chatAt(m) {
-  const all = spaces().filter((s) => (s.machine ?? null) === (m ?? null));
-  const space = all.find((s) => s.active) ?? all[0];
-  const tab = (space?.tabs ?? []).find((x) => x.active) ?? space?.tabs?.[0];
-  const remoteCwd = panes().find((p) => p.tab === tab?.id && p.cwd)?.cwd || space?.folder || (m ? "/root" : null);
-  const localFolder = spaces().find((s) => (s.machine ?? null) === null && s.folder)?.folder || "C:/Users/ASUS";
-  const localSpace = spaces().find((s) => (s.machine ?? null) === null && s.active) ?? spaces().find((s) => (s.machine ?? null) === null);
-  const cwd = m ? localFolder : focused()?.cwd || localFolder;
-  const id = `c-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-  const props = { chat: id, provider: "pi", cwd };
-  if (m) {
-    try {
-      const r = await hc(["machine", "ls", "--json"]);
-      if (r.code !== 0) throw new Error(r.stderr || r.stdout || `machine ls failed`);
-      const target = JSON.parse(r.stdout).machines?.find((x) => x.name === m)?.target;
-      if (!target) throw new Error(`no machine ${m}`);
-      const [ssh, ...args] = target.split(/\s+/);
-      props.hostEnv = { OMP_CHAT_REMOTE_ARGS: args.join("|"), OMP_CHAT_REMOTE_CWD: remoteCwd || "/root" };
-      if (/[\\/]/.test(ssh)) props.hostEnv.OMP_CHAT_SSH = ssh;
-    } catch (e) {
-      console.log(`omp-chat: ${e?.message ?? e}`);
-      return;
-    }
-  }
-  run("tab.new", { space: localSpace?.id, name: m ? `omp ${m}` : "omp", mod: "omp-chat", props });
-}
 // Changes made outside Herdr (an editor's save, a commit in another app): looked
 // for this often, in repos the list shows, while the window is in front.
 const FALLBACK = 60000;
@@ -526,7 +490,7 @@ export default class Spaces extends View {
         .when(toko && !folded && !rebuilt && !login && (mine.length > 0 || !loading(m)), (el) => el.child(div().absolute().left(6).top(14).w(3).h(9).bg(line)));
       const badge = div().absolute().right(0).bottom(2).size(6).border_1().border_color(WALL.base).bg(connected ? INK.ok : INK.dim);
       const head = h_flex().relative().id(`machine-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : flat ? 10 : 8).gap(7).items_center().text_size(11).text_color(INK.dim)
-        .when(collapsed, el => el.mt(at === 0 ? 4 : 12).w(RAIL_CELL).justify_center().tooltip(`${login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"} · ${mine.length} boutique${mine.length === 1 ? "" : "s"} · click to fold`))
+        .when(collapsed, el => el.mt(at === 0 ? 4 : 12).w(RAIL_CELL).justify_center().tooltip(`${login ? `${m} needs a login: run ${login}. Click for Copy.` : m ? `${m} · ${connected ? "connected" : (machine?.state ?? "asleep").replace(/_/g, " ")}` : "This computer"} · ${mine.length} space${mine.length === 1 ? "" : "s"} · click to fold`))
         .when(collapsed, el => el.cursor_pointer())
         .when(collapsed && folded, el => el.opacity(0.55))
         .when(!collapsed && studio, el => el.mb(2).h(28).child(div().absolute().left(0).right(0).bottom(0).h(1).bg("#2A2426")))
@@ -571,28 +535,20 @@ export default class Spaces extends View {
               .tooltip(repair?.error || "This machine was rebuilt or replaced. Click to connect to the new one.")
               .on_click((_e, cx) => { cx.stop_propagation(); this.reconnect(machine, cx); })
               .child(repair?.busy ? "Connecting…" : "Connect"))))
-          .when(hovered && connected, el => el.child(div().id(`machine-chat-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().cursor_pointer()
-            .hover(s => s.bg(WALL.hover)).tooltip(`Chat on ${m ?? "this computer"}`)
-            .on_click((_e, cx) => { cx.stop_propagation(); cx.spawn(async () => chatAt(m)); })
-            .child(svg("mods/company-spaces-devvi/chat.svg").size(12).text_color(INK.dim))))
-          .when(hovered && connected, el => el.child(div().id(`machine-omp-${m ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().cursor_pointer()
-            .hover(s => s.bg(WALL.hover)).tooltip(`omp on ${m ?? "this computer"}`)
-            .on_click((_e, cx) => { cx.stop_propagation(); ompAt(m); })
-            .child(svg("mods/company-spaces-devvi/terminal.svg").size(12).text_color(INK.dim))))
           .when(hovered && connected, el => el.child(div().id(`machine-add-${lineKey}`).flex_none().px(4).hover(s => s.bg(WALL.hover).text_color(INK.fg))
-            .tooltip(`New boutique at ${m ?? "this computer"}`)
+            .tooltip(`New space at ${m ?? "this computer"}`)
             .on_click((_e, cx) => { cx.stop_propagation(); run("space.new", { machine: m ?? "" }); }).child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
-          .child(div().flex_none().when(studio, (e) => e.font_family(MONO).text_size(11)).child(flat ? String(mine.length) : `${mine.length} ${mine.length === 1 ? "boutique" : "boutiques"}`))
+          .child(div().flex_none().when(studio, (e) => e.font_family(MONO).text_size(11)).child(flat ? String(mine.length) : `${mine.length} ${mine.length === 1 ? "space" : "spaces"}`))
           .child(svg(`mods/company-spaces-devvi/chevron-${folded ? "right" : "down"}.svg`).size(11).flex_none()))
         .when(!flat && !studio && !toko, (el) => el.children(cornerCuts()));
       const empty = h_flex().id(`machine-new-${m ?? "local"}`).h(28).flex_none().px(collapsed ? 0 : 8).gap(7).items_center()
         .text_size(12).text_color(INK.dim)
         .when(collapsed || connected, el => el.hover(s => s.bg(WALL.hover).text_color(INK.fg)).on_click(() => run("space.new", { machine: m ?? "" })))
-        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New boutique at ${m ?? "this computer"}`)
+        .when(collapsed, el => el.w(RAIL_CELL).justify_center().tooltip(`New space at ${m ?? "this computer"}`)
           .child(h_flex().size(18).border_1().border_color(INK.dim).items_center().justify_center()
             .child(svg("mods/company-spaces-devvi/plus.svg").size(10))))
-        .when(!collapsed && !flat && !studio, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new boutique"))
-        .when(!collapsed && (flat || studio), el => el.h(24).pl(10).text_size(11).child("+ new boutique"));
+        .when(!collapsed && !flat && !studio, el => el.h(26).gap(6).text_size(11.5).child(rail(t, line, 26, { stop: "end", last: true })).child("new space"))
+        .when(!collapsed && (flat || studio), el => el.h(24).pl(10).text_size(11).child("+ new space"));
       if (!collapsed && rebuilt) return [head];
       const cell = collapsed ? railCell : (el) => el;
       const failed = !collapsed && this.renameError?.m === m ? [div().px(8).pl(36).pb(4).flex_none().text_size(11).text_color(INK.bad).child(this.renameError.message)] : [];
@@ -972,10 +928,9 @@ export default class Spaces extends View {
       .child(h_flex().h(31).pl(16).pr(10).items_center().justify_between().text_size(11.5).text_color(INK.dim)
         .when(collapsed, el => el.pl(0).pr(0).justify_center())
         .when(studio && !collapsed, el => el.border_b(1).border_color("#2A2426"))
-        .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().when(studio, (e) => e.text_size(9.5)).when(!studio, (e) => e.text_size(10)).text_color(INK.dim).child("BOUTIQUES")))
+        .when(!collapsed, el => el.child(div().font_family(MONO).font_bold().when(studio, (e) => e.text_size(9.5)).when(!studio, (e) => e.text_size(10)).text_color(INK.dim).child("SPACES")))
         .child(h_flex().gap(2).items_center()
-          .when(!collapsed, el => el.child(div().id("chat-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New chat").on_click(() => run("mod.open", { name: "omp-new-chat" })).child(svg("mods/company-spaces-devvi/chat.svg").size(13).text_color(INK.muted))))
-          .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New boutique").on_click(() => run("space.new")).child(plus(INK.muted)))))
+          .child(div().id("space-new").size(24).flex_none().flex().items_center().justify_center().cursor_pointer().hover(s => s.bg(WALL.hover)).tooltip("New space").on_click(() => run("space.new")).child(plus(INK.muted)))))
       .child(v_flex().flex_1().min_h(0).px(collapsed ? 0 : 8).pb(14).overflow_y_scrollbar().mode("always")
         .on_mouse_up("left", (_e, cx) => { this.pressed = null; this.dragLine = null; this.overLine = null; cx.notify(); })
         .children(this.grouped(t, collapsed)));
